@@ -50,6 +50,7 @@ describe('integration/build-assets', () => {
       'icon-32.png': 32,
       'icon-48.png': 48,
       'icon-128.png': 128,
+      'icon-256.png': 256,
       'icon-power-on.png': 128,
       'icon-power-off.png': 128,
       'icon-bolt.png': 128,

@@ -182,26 +182,33 @@ export class PopupController {
     const masterBtn = this.el('master-toggle');
     const powerIcon = this.el<HTMLImageElement>('power-icon');
     const masterLabel = this.el('master-label');
+    const masterPill = this.el('master-pill');
 
     masterBtn.setAttribute('aria-pressed', String(config.enabled));
     powerIcon.src = config.enabled
       ? 'assets/icons/icon-power-on.png'
       : 'assets/icons/icon-power-off.png';
     masterLabel.textContent = config.enabled ? 'Auto-Confirm ON' : 'Auto-Confirm OFF';
+    masterPill.textContent = config.enabled ? 'ACTIVE' : 'PAUSED';
 
     if (tripped) {
+      this.deps.doc.body.dataset.state = 'tripped';
       lamp.src = 'assets/icons/lamp-blocked.png';
       statusText.textContent = 'TRIPPED';
     } else if (!config.enabled) {
+      this.deps.doc.body.dataset.state = 'off';
       lamp.src = 'assets/icons/lamp-idle.png';
       statusText.textContent = 'OFF';
     } else if (snoozed) {
+      this.deps.doc.body.dataset.state = 'snoozed';
       lamp.src = 'assets/icons/lamp-blocked.png';
       statusText.textContent = 'SNOOZED';
     } else if (config.dryRun) {
+      this.deps.doc.body.dataset.state = 'dry';
       lamp.src = 'assets/icons/lamp-blocked.png';
       statusText.textContent = 'DRY RUN';
     } else {
+      this.deps.doc.body.dataset.state = 'armed';
       lamp.src = 'assets/icons/lamp-armed.png';
       statusText.textContent = 'ARMED';
     }

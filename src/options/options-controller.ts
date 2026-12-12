@@ -46,7 +46,17 @@ export class OptionsController {
     if (logRes.ok) {
       this.auditEntries = logRes.data;
       this.renderAuditTable();
+      this.updateSidebarStats();
     }
+  }
+
+  private updateSidebarStats(): void {
+    if (this.config) {
+      const enabledCount = this.config.rules.filter((r) => r.enabled).length;
+      this.el('stat-rules-count').textContent = `${enabledCount}/${this.config.rules.length}`;
+      this.el('stat-pins-count').textContent = String(this.config.pinnedThreads.length);
+    }
+    this.el('stat-events-count').textContent = String(this.auditEntries.length);
   }
 
   private bindEvents(): void {
@@ -203,6 +213,7 @@ export class OptionsController {
     if (res.ok) {
       this.auditEntries = [];
       this.renderAuditTable();
+      this.updateSidebarStats();
       this.showBanner('Audit ledger cleared');
     }
   }
@@ -210,6 +221,7 @@ export class OptionsController {
   private renderConfig(config: ExtensionConfig): void {
     this.renderRules(config);
     this.renderPinnedThreads(config);
+    this.updateSidebarStats();
 
     this.deps.doc.querySelectorAll<HTMLInputElement>('input[name="scopeMode"]').forEach((radio) => {
       radio.checked = radio.value === config.scopeMode;
@@ -234,16 +246,32 @@ export class OptionsController {
 
       const meta = doc.createElement('div');
       meta.className = 'rule-meta';
+
+      const titleLine = doc.createElement('div');
+      titleLine.className = 'rule-title-line';
       const title = doc.createElement('strong');
-      title.textContent = `${rule.name} (${rule.mode})`;
+      title.textContent = rule.name;
+
+      const modeBadge = doc.createElement('span');
+      modeBadge.className = 'badge-pill mode';
+      modeBadge.textContent = rule.mode;
+
+      const kindBadge = doc.createElement('span');
+      kindBadge.className = 'badge-pill';
+      kindBadge.textContent = rule.builtIn ? 'Built-in' : 'Custom';
+
+      titleLine.append(title, modeBadge, kindBadge);
+
       const pattern = doc.createElement('span');
       pattern.className = 'rule-pattern';
       pattern.textContent = rule.pattern;
-      meta.append(title, pattern);
+      meta.append(titleLine, pattern);
 
       const controls = doc.createElement('div');
       controls.className = 'row-actions';
 
+      const switchWrap = doc.createElement('label');
+      switchWrap.className = 'switch';
       const toggle = doc.createElement('input');
       toggle.type = 'checkbox';
       toggle.checked = rule.enabled;
@@ -254,12 +282,18 @@ export class OptionsController {
         );
         void this.savePatch({ rules: nextRules });
       });
-      controls.appendChild(toggle);
+      const track = doc.createElement('span');
+      track.className = 'switch-track';
+      const thumb = doc.createElement('span');
+      thumb.className = 'switch-thumb';
+      track.appendChild(thumb);
+      switchWrap.append(toggle, track);
+      controls.appendChild(switchWrap);
 
       if (!rule.builtIn) {
         const removeBtn = doc.createElement('button');
         removeBtn.type = 'button';
-        removeBtn.className = 'btn danger';
+        removeBtn.className = 'btn danger compact';
         removeBtn.textContent = 'Delete';
         removeBtn.addEventListener('click', () => {
           const nextRules = config.rules.filter((r) => r.id !== rule.id);
@@ -276,7 +310,9 @@ export class OptionsController {
   private renderPinnedThreads(config: ExtensionConfig): void {
     const doc = this.deps.doc;
     const list = this.el('pinned-threads-list');
+    const emptyHint = this.el('pinned-empty-hint');
     list.textContent = '';
+    emptyHint.classList.toggle('hidden', config.pinnedThreads.length > 0);
 
     for (const threadId of config.pinnedThreads) {
       const li = doc.createElement('li');
@@ -284,8 +320,8 @@ export class OptionsController {
       span.textContent = threadId;
       const remove = doc.createElement('button');
       remove.type = 'button';
-      remove.className = 'btn danger';
-      remove.textContent = 'x';
+      remove.className = 'btn danger compact';
+      remove.textContent = 'Remove';
       remove.setAttribute('aria-label', `Unpin ${threadId}`);
       remove.addEventListener('click', () => {
         const next = config.pinnedThreads.filter((t) => t !== threadId);
@@ -299,6 +335,7 @@ export class OptionsController {
   private renderAuditTable(): void {
     const doc = this.deps.doc;
     const tbody = this.el('audit-tbody');
+    const emptyHint = this.el('audit-empty-hint');
     const filter = this.el<HTMLSelectElement>('audit-filter').value;
     const filtered =
       filter === 'all'
@@ -306,21 +343,35 @@ export class OptionsController {
         : this.auditEntries.filter((e) => e.outcome === filter);
 
     tbody.textContent = '';
+    emptyHint.classList.toggle('hidden', filtered.length > 0);
+
     for (const entry of filtered) {
       const tr = doc.createElement('tr');
-      const cells = [
-        new Date(entry.timestamp).toLocaleTimeString(),
-        entry.outcome,
-        entry.buttonText || '-',
-        entry.ruleName || '-',
-        entry.threadId ?? '-',
-        entry.reason,
-      ];
-      for (const value of cells) {
-        const td = doc.createElement('td');
-        td.textContent = value;
-        tr.appendChild(td);
-      }
+
+      const timeTd = doc.createElement('td');
+      timeTd.className = 'mono-cell';
+      timeTd.textContent = new Date(entry.timestamp).toLocaleTimeString();
+
+      const outcomeTd = doc.createElement('td');
+      const pill = doc.createElement('span');
+      pill.className = `outcome-pill ${entry.outcome}`;
+      pill.textContent = entry.outcome.replace('_', ' ');
+      outcomeTd.appendChild(pill);
+
+      const btnTd = doc.createElement('td');
+      btnTd.textContent = entry.buttonText || '-';
+
+      const ruleTd = doc.createElement('td');
+      ruleTd.textContent = entry.ruleName || '-';
+
+      const threadTd = doc.createElement('td');
+      threadTd.className = 'mono-cell';
+      threadTd.textContent = entry.threadId ?? '-';
+
+      const reasonTd = doc.createElement('td');
+      reasonTd.textContent = entry.reason;
+
+      tr.append(timeTd, outcomeTd, btnTd, ruleTd, threadTd, reasonTd);
       tbody.appendChild(tr);
     }
   }

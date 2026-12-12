@@ -7,6 +7,7 @@
   "scripts": {
     "build:icons": "node scripts/blender/run_blender.mjs",
     "build": "node scripts/build.mjs",
+    "screenshots": "node scripts/capture_screenshots.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

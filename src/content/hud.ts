@@ -56,79 +56,89 @@ export class TaskAutoHud {
 
     const style = document.createElement('style');
     style.textContent = `
-      :host { all: initial; font-family: "Inter", "Segoe UI", system-ui, sans-serif; }
+      :host { all: initial; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
       .gta-shell {
         display: flex;
         flex-direction: column;
         align-items: flex-end;
-        gap: 6px;
+        gap: 7px;
         user-select: none;
       }
       .gta-pill {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 6px 10px;
-        border-radius: 12px;
-        background: linear-gradient(180deg, #1a1e26 0%, #11141a 100%);
-        border: 1px solid #2e3542;
-        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        color: #eceff4;
+        height: 36px;
+        padding: 0 7px 0 11px;
+        border-radius: 999px;
+        background: #0d1117;
+        border: 1px solid #222d3d;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.44);
+        color: #f1f5f9;
         font-size: 12px;
         cursor: grab;
       }
       .gta-pill:active { cursor: grabbing; }
-      .gta-lamp { width: 18px; height: 18px; object-fit: contain; pointer-events: none; }
+      .gta-lamp { width: 15px; height: 15px; object-fit: contain; pointer-events: none; }
       .gta-status {
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        font-size: 10.5px;
         text-transform: uppercase;
-        color: #d8dee9;
+        color: #e2e8f0;
       }
       .gta-count {
-        min-width: 20px;
-        padding: 2px 6px;
+        min-width: 22px;
+        padding: 2px 7px;
         border-radius: 999px;
-        background: #0d1015;
-        border: 1px solid #2a303c;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.32);
         font-family: "JetBrains Mono", "Consolas", monospace;
         font-size: 11px;
+        font-weight: 700;
         text-align: center;
-        color: #c89b54;
+        color: #34d399;
       }
       .gta-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 4px;
-        height: 26px;
-        padding: 0 8px;
-        border-radius: 7px;
-        border: 1px solid #353d4b;
-        background: #232833;
-        color: #eceff4;
-        font-size: 11px;
+        gap: 5px;
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 999px;
+        border: 1px solid #2b374b;
+        background: #161d28;
+        color: #f1f5f9;
+        font-family: inherit;
+        font-size: 10.5px;
         font-weight: 600;
         cursor: pointer;
         transition: background 0.12s ease, border-color 0.12s ease;
       }
-      .gta-btn:hover { background: #2d3442; border-color: #c89b54; }
-      .gta-btn img { width: 15px; height: 15px; object-fit: contain; }
-      .gta-btn-warn { border-color: #d9822b; color: #ffbe76; display: none; }
-      .gta-toast {
-        max-width: 260px;
-        padding: 7px 11px;
-        border-radius: 9px;
-        background: #141820;
-        border: 1px solid #2e3542;
-        color: #e5e9f0;
-        font-size: 11px;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      .gta-btn:hover { background: #1e2736; border-color: #10b981; }
+      .gta-btn img { width: 18px; height: 12px; object-fit: contain; }
+      .gta-btn-warn {
+        border-color: rgba(245, 158, 11, 0.45);
+        background: rgba(245, 158, 11, 0.14);
+        color: #fde68a;
         display: none;
       }
-      .gta-toast[data-kind="confirmed"] { border-color: #2fb36d; }
-      .gta-toast[data-kind="blocked"] { border-color: #d9822b; }
+      .gta-toast {
+        max-width: 280px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: #0d1117;
+        border: 1px solid #222d3d;
+        border-left: 3px solid #10b981;
+        color: #e2e8f0;
+        font-size: 11.5px;
+        line-height: 1.4;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+        display: none;
+      }
+      .gta-toast[data-kind="confirmed"] { border-left-color: #10b981; }
+      .gta-toast[data-kind="blocked"] { border-left-color: #f59e0b; }
     `;
 
     const shell = document.createElement('div');

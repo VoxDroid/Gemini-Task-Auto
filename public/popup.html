@@ -6,121 +6,153 @@
     <title>Gemini-Task-Auto</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
-  <body>
-    <main class="panel">
-      <header class="panel-header">
-        <div class="brand">
-          <img src="assets/icons/icon-48.png" alt="Gemini-Task-Auto" class="brand-icon" />
-          <div>
-            <h1>Gemini-Task-Auto</h1>
-            <p class="subtitle">Task Switchboard</p>
+  <body data-state="armed">
+    <main class="deck">
+      <header class="deck-top">
+        <div class="brand-lockup">
+          <img src="assets/icons/icon-48.png" alt="Gemini-Task-Auto" class="brand-mark" />
+          <div class="brand-copy">
+            <div class="brand-title-row">
+              <h1>Gemini-Task-Auto</h1>
+              <span class="version-chip">v1.0</span>
+            </div>
+            <p class="brand-sub">Workspace Auto-Confirm</p>
           </div>
         </div>
-        <div class="lamp-wrap">
-          <img id="status-lamp" src="assets/icons/lamp-armed.png" alt="Status" class="lamp-icon" />
-          <span id="status-text" class="status-text">ARMED</span>
+        <div class="state-badge">
+          <img id="status-lamp" src="assets/icons/lamp-armed.png" alt="" class="state-lamp" />
+          <span id="status-text" class="state-text">ARMED</span>
         </div>
       </header>
 
-      <section class="hero-card">
-        <button id="master-toggle" type="button" class="rocker-btn" aria-pressed="true">
-          <img id="power-icon" src="assets/icons/icon-power-on.png" alt="" class="rocker-icon" />
-          <div class="rocker-copy">
-            <span id="master-label" class="rocker-title">Auto-Confirm ON</span>
-            <span class="rocker-hint">Shortcut: Alt+Shift+A</span>
+      <section class="power-module">
+        <button id="master-toggle" type="button" class="power-trigger" aria-pressed="true">
+          <div class="power-left">
+            <img id="power-icon" src="assets/icons/icon-power-on.png" alt="" class="power-glyph" />
+            <div class="power-meta">
+              <span id="master-label" class="power-title">Auto-Confirm ON</span>
+              <span class="power-shortcut">
+                <kbd>Alt</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd>A</kbd>
+              </span>
+            </div>
           </div>
+          <span id="master-pill" class="power-state-pill">ACTIVE</span>
         </button>
       </section>
 
-      <section id="circuit-banner" class="alert-banner hidden">
-        <span>Burst circuit breaker tripped.</span>
-        <button id="reset-circuit-btn" type="button" class="mini-btn warn">Reset</button>
+      <section id="circuit-banner" class="trip-banner hidden">
+        <div class="trip-copy">
+          <strong>Burst Circuit Tripped</strong>
+          <span>Paused after rapid confirmation burst</span>
+        </div>
+        <button id="reset-circuit-btn" type="button" class="chip-btn warn">Reset</button>
       </section>
 
-      <section class="telemetry-grid">
-        <div class="metric-card">
-          <span class="metric-label">Confirmed</span>
-          <strong id="confirmed-count" class="metric-value">0</strong>
+      <section class="stats-strip">
+        <div class="stat-cell">
+          <span class="stat-label">Confirmed</span>
+          <strong id="confirmed-count" class="stat-num emerald">0</strong>
         </div>
-        <div class="metric-card">
-          <span class="metric-label">Held</span>
-          <strong id="blocked-count" class="metric-value amber">0</strong>
+        <div class="stat-cell">
+          <span class="stat-label">Held</span>
+          <strong id="blocked-count" class="stat-num amber">0</strong>
         </div>
-        <div class="metric-card thread-card">
-          <span class="metric-label">Active Thread</span>
-          <strong id="thread-id" class="metric-value mono">--</strong>
+        <div class="stat-cell stat-thread">
+          <span class="stat-label">Active Thread</span>
+          <strong id="thread-id" class="stat-code">--</strong>
         </div>
       </section>
 
-      <section class="controls-card">
-        <div class="control-row">
-          <div class="control-title">
-            <img src="assets/icons/icon-scope.png" alt="" />
-            <span>Thread Scope</span>
-          </div>
-          <div class="pill-group">
-            <button id="scope-all-btn" type="button" class="mini-btn">All</button>
-            <button id="pin-thread-btn" type="button" class="mini-btn">Pin Thread</button>
-          </div>
+      <section class="scope-module">
+        <div class="module-head">
+          <img src="assets/icons/icon-scope.png" alt="" class="row-icon" />
+          <span class="module-title">Conversation Scope</span>
         </div>
+        <div class="segmented" role="group" aria-label="Thread scope">
+          <button id="scope-all-btn" type="button" class="seg-btn active">All Chats</button>
+          <button id="pin-thread-btn" type="button" class="seg-btn">Pin Thread</button>
+        </div>
+      </section>
 
-        <label class="toggle-row">
-          <span class="control-title">
-            <img src="assets/icons/icon-shield.png" alt="" />
-            <span>Safety Guard (Optional)</span>
+      <section class="matrix-card">
+        <label class="matrix-row" for="safety-toggle">
+          <div class="row-left">
+            <img src="assets/icons/icon-shield.png" alt="" class="row-icon" />
+            <div class="row-text">
+              <span class="row-name">Safety Guard</span>
+              <span class="row-desc">Hold prompts with danger keywords</span>
+            </div>
+          </div>
+          <span class="switch">
+            <input id="safety-toggle" type="checkbox" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
           </span>
-          <input id="safety-toggle" type="checkbox" />
         </label>
 
-        <label class="toggle-row">
-          <span class="control-title">
-            <img src="assets/icons/icon-bolt.png" alt="" />
-            <span>Dry-Run Preview</span>
-          </span>
-          <input id="dryrun-toggle" type="checkbox" />
-        </label>
-
-        <label class="toggle-row">
-          <span class="control-title">
-            <img src="assets/icons/icon-log.png" alt="" />
-            <span>In-Page HUD</span>
-          </span>
-          <input id="hud-toggle" type="checkbox" />
-        </label>
-
-        <div class="control-row">
-          <div class="control-title">
-            <img src="assets/icons/icon-pause.png" alt="" />
-            <span id="snooze-label">Snooze</span>
+        <label class="matrix-row" for="dryrun-toggle">
+          <div class="row-left">
+            <img src="assets/icons/icon-bolt.png" alt="" class="row-icon" />
+            <div class="row-text">
+              <span class="row-name">Dry-Run Preview</span>
+              <span class="row-desc">Outline matches without clicking</span>
+            </div>
           </div>
-          <div class="pill-group">
-            <button id="snooze-5m" type="button" class="mini-btn">5m</button>
-            <button id="snooze-15m" type="button" class="mini-btn">15m</button>
-            <button id="snooze-clear" type="button" class="mini-btn hidden">Resume</button>
+          <span class="switch">
+            <input id="dryrun-toggle" type="checkbox" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </span>
+        </label>
+
+        <label class="matrix-row" for="hud-toggle">
+          <div class="row-left">
+            <img src="assets/icons/icon-log.png" alt="" class="row-icon" />
+            <div class="row-text">
+              <span class="row-name">Floating HUD</span>
+              <span class="row-desc">Show compact status capsule in Gemini</span>
+            </div>
+          </div>
+          <span class="switch">
+            <input id="hud-toggle" type="checkbox" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </span>
+        </label>
+
+        <div class="matrix-row snooze-row">
+          <div class="row-left">
+            <img src="assets/icons/icon-pause.png" alt="" class="row-icon" />
+            <div class="row-text">
+              <span id="snooze-label" class="row-name">Snooze</span>
+              <span class="row-desc">Temporary timed pause</span>
+            </div>
+          </div>
+          <div class="snooze-chips">
+            <button id="snooze-5m" type="button" class="chip-btn">5m</button>
+            <button id="snooze-15m" type="button" class="chip-btn">15m</button>
+            <button id="snooze-clear" type="button" class="chip-btn emerald hidden">Resume</button>
           </div>
         </div>
       </section>
 
-      <section class="actions-bar">
-        <button id="scan-btn" type="button" class="action-btn">
-          <img src="assets/icons/icon-bolt.png" alt="" />
-          <span>Scan Now</span>
-        </button>
-        <button id="options-btn" type="button" class="action-btn">
-          <img src="assets/icons/icon-settings.png" alt="" />
-          <span>Rules &amp; Ledger</span>
-        </button>
-      </section>
-
-      <section class="feed-card">
-        <div class="feed-head">
-          <span>Recent Events</span>
-          <span id="feed-count" class="mono">0</span>
+      <section class="stream-card">
+        <div class="stream-header">
+          <span class="stream-title">Recent Activity</span>
+          <span id="feed-count" class="stream-badge">0</span>
         </div>
-        <ul id="recent-list" class="recent-list">
+        <ul id="recent-list" class="stream-list">
           <li class="empty-row">No confirmation events recorded yet.</li>
         </ul>
       </section>
+
+      <footer class="dock">
+        <button id="scan-btn" type="button" class="dock-btn primary">
+          <img src="assets/icons/icon-bolt.png" alt="" />
+          <span>Scan Page</span>
+        </button>
+        <button id="options-btn" type="button" class="dock-btn">
+          <img src="assets/icons/icon-settings.png" alt="" />
+          <span>Console &amp; Rules</span>
+        </button>
+      </footer>
     </main>
     <script src="popup.js"></script>
   </body>

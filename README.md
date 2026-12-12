@@ -1,40 +1,164 @@
-# Gemini-Task-Auto
+<div align="center">
+  <img src="assets/icons/icon-128.png" alt="Gemini-Task-Auto Logo" width="88" height="88" />
+  <h1>Gemini-Task-Auto</h1>
+  <p><strong>Lightning-fast Manifest V3 browser extension that auto-confirms Gemini workspace &amp; command prompts.</strong></p>
+  <p>
+    <a href="#features">Features</a> •
+    <a href="#screenshots">Screenshots</a> •
+    <a href="#installation">Installation</a> •
+    <a href="#architecture">Architecture</a> •
+    <a href="#development--verification">Development</a>
+  </p>
+</div>
 
-A lightweight Manifest V3 browser extension for `https://gemini.google.com/*` that automatically clicks `Allow`, `Allow once`, `Allow always`, and confirmation prompts continuously across all frames and Shadow DOMs, with a tactile switchboard UI and bespoke 3D icons rendered headlessly in Blender.
+---
+
+## Overview
+
+When running multi-step workspace actions or shell workflows on `https://gemini.google.com/app/*`, Gemini repeatedly pauses execution behind inline **`Run Command`** and tool-approval cards requiring manual **`Allow`** clicks.
+
+**Gemini-Task-Auto** eliminates that bottleneck with an ultra-lightweight (~50 KB total JS, zero runtime dependencies) Manifest V3 extension featuring an instant master switch, live-verified `confirmation-action-card` targeting, per-thread scoping, an opt-in keyword Safety Guard, a sliding-window burst circuit breaker, and custom flat 2D iconography modeled headlessly in Blender 5.1.
+
+---
+
+## Screenshots
+
+### Popup Control Deck & In-Page Floating HUD
+
+| Popup Control Deck (`Armed`) | Live Gemini Confirmation Card + Floating HUD |
+| :---: | :---: |
+| <img src="docs/screenshots/popup-armed.png" alt="Popup Control Deck" width="380" /> | <img src="docs/screenshots/inpage-hud.png" alt="In-Page Floating HUD" width="540" /> |
+
+### Full-Page Configuration & Audit Console
+
+<p align="center">
+  <img src="docs/screenshots/options-console.png" alt="Gemini-Task-Auto Control Console" width="960" />
+</p>
+
+### Flat 2D Icon System (Headless Blender 5.1)
+
+<p align="center">
+  <img src="docs/screenshots/icon-showcase.png" alt="Flat 2D Blender Icon System" width="960" />
+</p>
+
+---
 
 ## Features
 
-- **Absolute Auto-Allow & Shortcut**: Automatically detects and clicks `Allow` / `Allow once` / `Allow always` across Gemini's main document, subframes (`all_frames: true`), custom components (`<gem-button>`, `<md-filled-button>`), and open Shadow DOMs. Toggle instantly from the popup, in-page Shadow DOM HUD, or `Alt+Shift+A`.
-- **Throttled Observer + 350ms Heartbeat + Auto-Retry**: Combines a non-starving `MutationObserver` with a lightweight `350ms` heartbeat and automatic hydration retry (up to 3 attempts) so buttons rendered during live streaming or delayed Angular listener hydration are never missed.
-- **Icon-Safe & Curly-Apostrophe Negative Guard**: Strips `<mat-icon>` / SVG glyphs when reading button labels and normalizes curly apostrophes (`Don’t allow`) so deny buttons are never clicked.
-- **Safety Guard (Opt-In)**: Auto-allow runs uninterrupted by default (including `Run Command` prompts containing flags like `--delete-branch`), with an optional Safety Guard toggle in the switchboard to hold confirmations containing destructive keywords (`delete`, `permanently`, `remove all`, `revoke`, `purchase`, `payment`, `billing`, `sign out`, `clear all`, `overwrite`).
-- **Burst Circuit Breaker & Cooldown**: Protects against runaway infinite confirmation loops while using full-card FNV-1a fingerprinting so consecutive `Run Command` cards never stall on cooldown.
-- **Thread Scoping, Snooze & Audit Ledger**: Run across all Gemini chats or pin specific conversation IDs (e.g., `2d1fa03f3ac8dfdf`), snooze for `5m` / `15m`, preview in Dry-Run mode, inspect events in the Audit Ledger, and export/import JSON backups.
-- **Handcrafted Blender 3D Assets**: All extension and in-app icons are modeled in Python `bmesh` and rendered headlessly via Blender 5.1 Cycles (`assets/icons/`).
+- **Instant On/Off Master Switch & Shortcut**: Toggle auto-confirmation in one click from the toolbar popup, the in-page floating HUD capsule, or via `Alt+Shift+A`.
+- **Live-Verified Gemini Card Targeting**: Directly targets `section[data-test-id="confirmation-action-card"] button[data-test-id^="confirmation-primary-button"]` alongside exact label rules (`Allow`, `Allow once`, `Allow always`, `Confirm`) across light DOM, open Shadow DOMs, and subframes (`all_frames: true`).
+- **Zero-Starvation Observer + 350ms Heartbeat**: Uses leading-window throttled `MutationObserver` scheduling backed by a lightweight `350ms` active-tab heartbeat so continuous streaming mutations never starve button detection.
+- **Automatic Hydration Retry**: Retries up to 3 times (`1200ms` apart) if a newly mounted `Allow` button has not finished binding its click handler on first pass, while ignoring historical disabled (`disabled=""`, `aria-disabled="true"`) cards.
+- **Icon-Clean & Negative-Safe Matching**: Strips `<mat-icon>` and SVG ligature text before reading button labels and normalizes curly apostrophes (`Don’t allow`) so deny/cancel buttons are never triggered.
+- **Conversation Scope & Timed Snooze**: Run globally across all Gemini chats or lock execution to a pinned allowlist of specific thread IDs (e.g. `2d1fa03f3ac8dfdf`), plus `5m` / `15m` alarm-backed snooze presets.
+- **Opt-In Safety Guard & Burst Circuit Breaker**: Optionally hold prompts containing sensitive keywords (`delete`, `permanently`, `remove all`, `revoke`, `purchase`, `payment`, `billing`, `sign out`, `clear all`, `overwrite`), preview matches in **Dry-Run Mode**, and automatically trip the circuit breaker on runaway prompt loops.
+- **Local Audit Ledger & Portable JSON Backups**: Review up to 200 ring-buffered confirmation events by outcome and export/import schema-validated JSON configuration snapshots.
 
-## Installation (Unpacked in Brave / Chrome / Edge)
+---
 
-1. Install dependencies and build the extension bundle into `dist/`:
+## Installation
+
+### Load Unpacked in Brave / Chrome / Edge
+
+1. Clone the repository and build the production `dist/` bundle:
    ```bash
+   git clone https://github.com/VoxDroid/Gemini-Task-Auto.git
+   cd Gemini-Task-Auto
    npm install
    npm run build
    ```
-2. Open `brave://extensions` (or `chrome://extensions` / `edge://extensions`) and enable **Developer mode**.
-3. Click **Load unpacked** and select the `dist/` directory in this repository (or click the reload icon on the extension card after rebuilding).
+2. Open your browser's extensions page:
+   - **Brave**: `brave://extensions`
+   - **Chrome**: `chrome://extensions`
+   - **Edge**: `edge://extensions`
+3. Enable **Developer mode** in the top-right corner.
+4. Click **Load unpacked** and select the generated `dist/` folder.
+5. Open any `https://gemini.google.com/app/*` conversation — active `Allow` prompts will be confirmed automatically while **Auto-Confirm ON** is active.
 
-## Regenerating 3D Icons with Blender
+---
 
-All 16 RGBA PNG icons and the master `.blend` scene (`assets/blender/studio_icons.blend`) are generated headlessly via local Blender 5.1:
+## Controls & Shortcuts
 
-```bash
-npm run build:icons
+| Control | Action |
+| :--- | :--- |
+| `Alt + Shift + A` | Toggle master Auto-Confirm ON / OFF globally across all Gemini tabs |
+| **Toolbar Badge** | Displays `ON` (or session confirmed count), `OFF`, `ZZZ` (snoozed), `DRY` (dry-run), or `!` (circuit tripped) |
+| **Floating HUD** | Draggable bottom-right Shadow DOM capsule on Gemini showing live status, count, and quick toggle |
+| **Pin Thread** | Locks auto-confirmation exclusively to pinned Gemini conversation IDs |
+| **Scan Page** | Triggers an immediate on-demand DOM scan on the active Gemini tab |
+
+---
+
+## Architecture
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full engineering diagrams and deep dives into the MV3 message bus, FNV-1a card fingerprinting, rate-limiter hydration retry, and schema migration.
+
+```text
+Gemini-Task-Auto/
+├── assets/
+│   ├── blender/studio_icons.blend     # Generated flat 2D orthographic Blender 5.1 scene
+│   └── icons/*.png                    # 17 flat 2D RGBA PNG icons
+├── docs/
+│   ├── ARCHITECTURE.md                # Detailed runtime & detection architecture
+│   └── screenshots/*.png              # 2x Retina UI & iconography screenshots
+├── public/
+│   ├── manifest.json                  # Manifest V3 configuration
+│   ├── popup.html / popup.css         # Toolbar Control Deck UI
+│   └── options.html / options.css     # 2-Column Configuration & Audit Console
+├── scripts/
+│   ├── build.mjs                      # esbuild bundler & manifest verifier
+│   ├── capture_screenshots.mjs        # Headless Chromium 2x screenshot generator
+│   └── blender/
+│       ├── render_icons.py            # Headless Blender 5.1 flat 2D icon generator
+│       └── run_blender.mjs            # Cross-shell Blender CLI runner
+├── src/
+│   ├── background/                    # MV3 Service Worker controller & badge/alarm sync
+│   ├── content/                       # Content script bootstrap & Shadow DOM HUD
+│   ├── core/                          # Scanner, Matcher, Safety Guard, Rate Limiter, Engine
+│   ├── options/                       # Console UI controller
+│   ├── popup/                         # Popup deck controller
+│   └── shared/                        # Types, Schema v3 sanitizer, Scope parser, Storage, Bus
+└── tests/
+    ├── unit/                          # Deterministic unit tests for every module
+    ├── integration/                   # End-to-end Gemini workflow & PNG/bundle verifiers
+    └── break/                         # Fuzzing, ReDoS, 5,000-node stress & anti-spoofing suite
 ```
+
+---
 
 ## Development & Verification
 
+### Commands
+
 ```bash
-npm run typecheck      # Strict TypeScript check
-npm run build          # Production esbuild bundle into dist/
-npm run test:coverage  # Vitest unit, integration, and chaos suite (100% coverage threshold)
-npm run verify         # Full typecheck + build + 100% coverage verification
+npm run typecheck      # Strict TypeScript type checking (tsc --noEmit)
+npm run build          # Bundle minified MV3 extension into dist/
+npm run test           # Run Vitest unit, integration, and chaos suites
+npm run test:coverage  # Run tests with strict 100% V8 coverage enforcement
+npm run verify         # Full pipeline: typecheck + build + 100% coverage test suite
+npm run build:icons    # Regenerate all 17 flat 2D PNG icons via headless Blender 5.1
+npm run screenshots    # Regenerate 2x Retina documentation screenshots into docs/screenshots/
 ```
+
+### 100% Test Coverage Standard
+
+`vitest.config.ts` enforces hard **100% thresholds** across **Statements, Branches, Functions, and Lines** on `src/**/*.ts`, backed by adversarial chaos tests covering prototype-pollution payloads, catastrophic-backtracking regex rejection, 5,000-node DOM scan budgets, continuous 10ms streaming mutation storms, spoofing traps inside user prompts/code blocks/sidebars, and runaway prompt circuit-breaking.
+
+---
+
+## Permissions & Privacy
+
+**Gemini-Task-Auto** runs **100% locally** inside your browser with zero external network requests, zero analytics, and zero telemetry.
+
+| Permission | Purpose |
+| :--- | :--- |
+| `storage` | Persist rules, thread pins, timing thresholds, and the local ring-buffered audit ledger |
+| `alarms` | Automatically resume auto-confirmation when a `5m` or `15m` snooze timer expires |
+| `activeTab` | Dispatch on-demand `Scan Page` and `Reset` commands from the popup to the active tab |
+| `https://gemini.google.com/*` | Inject the confirmation detector and isolated Shadow DOM HUD exclusively on Google Gemini |
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
