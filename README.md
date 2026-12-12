@@ -3,6 +3,13 @@
   <h1>Gemini-Task-Auto</h1>
   <p><strong>Lightning-fast Manifest V3 browser extension that auto-confirms Gemini workspace &amp; command prompts.</strong></p>
   <p>
+    <a href="https://github.com/VoxDroid/Gemini-Task-Auto/actions/workflows/ci.yml"><img src="https://github.com/VoxDroid/Gemini-Task-Auto/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <img src="https://img.shields.io/badge/coverage-100%25-10b981?style=flat" alt="100% Coverage" />
+    <img src="https://img.shields.io/badge/manifest-v3-0d1117?style=flat" alt="Manifest V3" />
+    <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat" alt="TypeScript Strict" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=flat" alt="MIT License" /></a>
+  </p>
+  <p>
     <a href="#features">Features</a> •
     <a href="#screenshots">Screenshots</a> •
     <a href="#installation">Installation</a> •
