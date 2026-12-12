@@ -65,7 +65,7 @@ jobs:
         run: |
           xcodebuild \
             -project "safari-xcode/Gemini-Task-Auto/Gemini-Task-Auto.xcodeproj" \
-            -scheme "Gemini-Task-Auto (macOS)" \
+            -scheme "Gemini-Task-Auto" \
             -configuration Release \
             CODE_SIGNING_ALLOWED=NO \
             build
