@@ -24,6 +24,15 @@ export interface EngineCallbacks {
   onStatusChange?: (snapshot: EngineSnapshot) => void;
 }
 
+function hashText(input: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 export class AutoConfirmEngine {
   private config: ExtensionConfig;
   private callbacks: EngineCallbacks;
@@ -175,8 +184,9 @@ export class AutoConfirmEngine {
       const matched = matchCandidate(el, this.config);
       if (!matched) continue;
 
-      const contextText = normalizeText(extractContextContainer(el).textContent ?? '').slice(0, 80);
-      const fingerprint = `${matched.rule.id}::${matched.label.toLowerCase()}::${contextText}`;
+      const fullContextText = normalizeText(extractContextContainer(el).textContent ?? '');
+      const contextText = fullContextText.slice(0, 80);
+      const fingerprint = `${matched.rule.id}::${matched.label.toLowerCase()}::${hashText(fullContextText)}`;
 
       const rateDecision = this.rateLimiter.checkAndReserve(
         el,

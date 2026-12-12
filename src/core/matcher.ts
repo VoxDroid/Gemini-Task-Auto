@@ -48,9 +48,9 @@ export function hasConfirmationContext(el: Element): boolean {
     return false;
   }
 
-  // Paired-decision heuristic: check up to 3 ancestor levels for a paired negative button
+  // Paired-decision heuristic: check up to 4 ancestor levels for a paired negative button
   let scope: Element | null = el.parentElement;
-  for (let depth = 0; scope && depth < 3; depth += 1) {
+  for (let depth = 0; scope && depth < 4; depth += 1) {
     const siblings = scope.querySelectorAll(
       'button, [role="button"], .mdc-button, .mat-mdc-button-base, gem-button',
     );

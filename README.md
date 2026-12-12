@@ -6,7 +6,7 @@ A lightweight Manifest V3 browser extension for `https://gemini.google.com/*` th
 
 - **1-Click Master Switch & Shortcut**: Toggle auto-confirm instantly from the popup, the in-page Shadow DOM HUD, or `Alt+Shift+A`.
 - **Context-Aware Confirmation Matching**: Inspects Gemini light DOM and open Shadow DOMs via `MutationObserver` (zero polling intervals), matching confirmation buttons only inside dialog/overlay cards or alongside paired negative actions (`Don't allow`, `Cancel`, `Deny`), while ignoring chat history, code blocks, composers, and sidebars.
-- **Safety Guard**: Automatically holds any confirmation containing destructive keywords (`delete`, `permanently`, `remove all`, `revoke`, `purchase`, `payment`, `billing`, `sign out`, `clear all`, `overwrite`).
+- **Safety Guard (Opt-In)**: Auto-allow runs uninterrupted by default (including `Run Command` prompts containing flags like `--delete-branch`), with an optional Safety Guard toggle in the switchboard to hold confirmations containing destructive keywords (`delete`, `permanently`, `remove all`, `revoke`, `purchase`, `payment`, `billing`, `sign out`, `clear all`, `overwrite`).
 - **Burst Circuit Breaker & Cooldown**: Prevents runaway confirmation loops by enforcing per-action cooldowns and tripping a circuit breaker when burst thresholds are exceeded.
 - **Thread Scoping & Snooze**: Run across all Gemini chats or pin specific conversation IDs (e.g., `2d1fa03f3ac8dfdf`), and pause with timed snooze (`5m` / `15m`).
 - **Interactive Element Picker & Dry-Run Mode**: Target any custom control directly on the page to create a resilient CSS selector rule, or preview matches without clicking.

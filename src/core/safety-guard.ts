@@ -14,7 +14,15 @@ const CONTAINER_SELECTORS = [
   '[class*="approval"]',
 ];
 
-const STOP_TAGS = new Set(['BODY', 'HTML', 'MAIN', 'CHAT-APP', 'CHAT-WINDOW']);
+const STOP_TAGS = new Set([
+  'BODY',
+  'HTML',
+  'MAIN',
+  'CHAT-APP',
+  'CHAT-WINDOW',
+  'INFINITE-SCROLLER',
+  'MODEL-RESPONSE',
+]);
 
 export function extractContextContainer(el: Element): Element {
   for (const selector of CONTAINER_SELECTORS) {
@@ -31,13 +39,11 @@ export function extractContextContainer(el: Element): Element {
   let current: Element | null = el.parentElement;
   let depth = 0;
   let best: Element = el;
-  while (current && depth < 4) {
+  while (current && depth < 5) {
     if (STOP_TAGS.has(current.tagName)) break;
-    best = current;
     const textLen = (current.textContent ?? '').trim().length;
-    if (textLen >= 20 && textLen <= 500) {
-      return current;
-    }
+    if (textLen > 1500) break;
+    best = current;
     current = current.parentElement;
     depth += 1;
   }

@@ -67,7 +67,19 @@ describe('core/safety-guard', () => {
     card.appendChild(wrapper);
     document.body.appendChild(card);
 
-    expect(extractContextContainer(btn)).toBe(inner);
+    expect(extractContextContainer(btn)).toBe(card);
+
+    // Stops walking when parent text exceeds 1500 chars
+    const hugeWrap = document.createElement('div');
+    hugeWrap.textContent = 'x'.repeat(1600);
+    const smallBox = document.createElement('div');
+    const smallText = document.createElement('span');
+    smallText.textContent = 'Allow Workspace action?';
+    const smallBtn = createMaterialButton('Allow');
+    smallBox.append(smallText, smallBtn);
+    hugeWrap.appendChild(smallBox);
+    document.body.appendChild(hugeWrap);
+    expect(extractContextContainer(smallBtn)).toBe(smallBox);
 
     // Walks ancestor with null textContent
     const nullParent = document.createElement('div');

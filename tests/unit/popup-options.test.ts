@@ -101,7 +101,7 @@ describe('popup/popup-controller & popup/index', () => {
 
     // Checkboxes
     const safety = document.getElementById('safety-toggle') as HTMLInputElement;
-    safety.checked = false;
+    safety.checked = true;
     safety.dispatchEvent(new Event('change'));
 
     const dryRun = document.getElementById('dryrun-toggle') as HTMLInputElement;

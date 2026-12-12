@@ -57,8 +57,8 @@ describe('core/engine', () => {
     expect(d2.allowBtn.style.outline).toContain('2px solid');
     expect(audits).toEqual(['confirmed', 'dry_run']);
 
-    // Safety guard blocks dangerous prompt
-    engine.updateConfig({ ...config, dryRun: false });
+    // Safety guard blocks dangerous prompt when enabled
+    engine.updateConfig({ ...config, dryRun: false, safetyGuardEnabled: true });
     const d3 = createPermissionDialog({ body: 'Permanently delete all workspace files?' });
     const d3ClickSpy = vi.fn();
     d3.allowBtn.addEventListener('click', d3ClickSpy);

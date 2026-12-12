@@ -47,6 +47,7 @@ describe('break/chaos-stress-security', () => {
     const shell = createGeminiShell();
     const config = createDefaultConfig();
     config.confirmDelayMs = 0;
+    config.safetyGuardEnabled = true;
 
     const clickSpies: ReturnType<typeof vi.fn>[] = [];
     const registerTrap = (el: HTMLElement) => {

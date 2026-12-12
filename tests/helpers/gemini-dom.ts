@@ -94,3 +94,49 @@ export function createPermissionDialog(opts: {
   setElementRect(container, { width: 420, height: 180 });
   return { container, allowBtn, denyBtn };
 }
+
+export function createRunCommandCard(opts?: {
+  command?: string;
+  cwd?: string;
+}): { card: HTMLElement; allowBtn: HTMLButtonElement; denyBtn: HTMLButtonElement } {
+  const card = document.createElement('div');
+  card.className = 'run-command-card';
+
+  const title = document.createElement('div');
+  title.textContent = 'Run Command';
+
+  const warning = document.createElement('p');
+  warning.textContent = 'This action has been flagged as potentially unsafe.';
+
+  const box = document.createElement('div');
+  const boxLabel = document.createElement('div');
+  boxLabel.textContent = 'Command';
+  const pre = document.createElement('pre');
+  const code = document.createElement('code');
+  code.textContent =
+    opts?.command ??
+    'gh pr merge 44 --merge --delete-branch\ngit checkout main\ngit status --short';
+  pre.appendChild(code);
+
+  const cwd = document.createElement('div');
+  cwd.textContent = `Cwd: ${opts?.cwd ?? '/working_dir/c_2d1fa03f3ac8dfdf/artifacts/file_generation'}`;
+  box.append(boxLabel, pre, cwd);
+
+  const footer = document.createElement('div');
+  const disclaimer = document.createElement('span');
+  disclaimer.textContent = 'Review actions and info you may consider sensitive. Review risks';
+
+  const actionWrap = document.createElement('div');
+  const denyWrap = document.createElement('div');
+  const allowWrap = document.createElement('div');
+  const denyBtn = createMaterialButton("Don't allow");
+  const allowBtn = createMaterialButton('Allow');
+  denyWrap.appendChild(denyBtn);
+  allowWrap.appendChild(allowBtn);
+  actionWrap.append(denyWrap, allowWrap);
+  footer.append(disclaimer, actionWrap);
+
+  card.append(title, warning, box, footer);
+  setElementRect(card, { width: 520, height: 340 });
+  return { card, allowBtn, denyBtn };
+}
