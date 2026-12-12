@@ -27,17 +27,21 @@ export function createGeminiShell(url = 'https://gemini.google.com/app/2d1fa03f3
 
   document.body.innerHTML = `
     <chat-app data-test-id="chat-app">
-      <bard-sidenav-container>
-        <bard-sidenav><nav><button type="button">Allow</button></nav></bard-sidenav>
-        <bard-sidenav-content>
-          <chat-window>
-            <infinite-scroller id="chat-history"></infinite-scroller>
-            <input-container>
-              <rich-textarea contenteditable="true"><button type="button">Allow</button></rich-textarea>
-            </input-container>
-          </chat-window>
-        </bard-sidenav-content>
-      </bard-sidenav-container>
+      <main>
+        <side-navigation-v2>
+          <bard-sidenav-container>
+            <bard-sidenav><side-navigation-content><nav><button type="button">Allow</button></nav></side-navigation-content></bard-sidenav>
+            <bard-sidenav-content>
+              <chat-window>
+                <infinite-scroller id="chat-history"></infinite-scroller>
+                <input-container>
+                  <rich-textarea contenteditable="true"><button type="button">Allow</button></rich-textarea>
+                </input-container>
+              </chat-window>
+            </bard-sidenav-content>
+          </bard-sidenav-container>
+        </side-navigation-v2>
+      </main>
     </chat-app>
   `;
 

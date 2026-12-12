@@ -6,7 +6,7 @@ const EXCLUDED_ANCESTOR_SELECTOR = [
   'user-query',
   '[data-test-id="user-query"]',
   'bard-sidenav',
-  'side-navigation-v2',
+  'side-navigation-content',
   'nav',
   'pre',
   'code',
