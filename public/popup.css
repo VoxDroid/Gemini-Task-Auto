@@ -348,8 +348,20 @@ body[data-state="off"] .detent-tag {
   background: var(--paper);
 }
 
-.snooze-row {
+.snooze-row,
+.hud-row {
   cursor: default;
+}
+
+.hud-label {
+  cursor: pointer;
+}
+
+.hud-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .bank-left {

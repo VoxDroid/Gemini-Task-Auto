@@ -1,23 +1,26 @@
-name: Release
+name: Build Release Artifacts
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release version tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-webext:
     name: Build Chrome, Edge, Firefox & Safari WebExt
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout tag
-        uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -30,24 +33,30 @@ jobs:
 
       - name: Package store-ready browser archives
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: npm run package
 
+      - name: Generate SHA-256 checksums
+        run: |
+          cd release
+          sha256sum *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
       - name: Upload webext release archives
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: release-webext
-          path: release/*.zip
+          name: release-webext-${{ inputs.tag }}
+          path: release/*
 
   build-safari-macos:
     name: Build macOS Safari Xcode Project
     runs-on: macos-latest
     steps:
-      - name: Checkout tag
-        uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -61,7 +70,7 @@ jobs:
       - name: Convert to Safari macOS Xcode project
         run: npm run build:safari-xcode
 
-      - name: Verify unsigned macOS Xcode build
+      - name: Verify macOS Xcode build
         run: |
           xcodebuild \
             -project "safari-xcode/Gemini-Task-Auto/Gemini-Task-Auto.xcodeproj" \
@@ -75,33 +84,11 @@ jobs:
       - name: Archive Safari Xcode project
         run: |
           mkdir -p release
-          (cd safari-xcode && zip -r "../release/Gemini-Task-Auto-${GITHUB_REF_NAME}-safari-macos-xcode.zip" "Gemini-Task-Auto")
+          (cd safari-xcode && zip -r "../release/Gemini-Task-Auto-${{ inputs.tag }}-safari-macos-xcode.zip" "Gemini-Task-Auto")
+          (cd release && shasum -a 256 *.zip > SHA256SUMS-safari.txt && cat SHA256SUMS-safari.txt)
 
       - name: Upload Safari release archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: release-safari
-          path: release/*.zip
-
-  publish:
-    name: Publish Multi-Browser GitHub Release
-    runs-on: ubuntu-latest
-    needs: [build-webext, build-safari-macos]
-    steps:
-      - name: Download webext archives
-        uses: actions/download-artifact@v4
-        with:
-          name: release-webext
-          path: dist-release
-
-      - name: Download Safari Xcode archive
-        uses: actions/download-artifact@v4
-        with:
-          name: release-safari
-          path: dist-release
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist-release/*.zip
-          generate_release_notes: true
+          name: release-safari-${{ inputs.tag }}
+          path: release/*

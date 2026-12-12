@@ -95,7 +95,7 @@ Once loaded, open any `https://gemini.google.com/app/*` conversation — active 
 | :--- | :--- |
 | `Alt + Shift + A` | Toggle master Auto-Confirm ON / OFF globally across all Gemini tabs |
 | **Toolbar Badge** | Displays `ON` (or session confirmed count), `OFF`, `ZZZ` (snoozed), `DRY` (dry-run), or `!` (circuit tripped) |
-| **Floating HUD** | Draggable bottom-right Shadow DOM capsule on Gemini showing live status, count, and quick toggle |
+| **Floating HUD** | Draggable bottom-right Shadow DOM strip on Gemini with safe-area snap-back, window-resize recovery, double-click reset, and Popup `RESET POS` control |
 | **Pin Thread** | Locks auto-confirmation exclusively to pinned Gemini conversation IDs |
 | **Scan Page** | Triggers an immediate on-demand DOM scan on the active Gemini tab |
 
@@ -118,7 +118,9 @@ Gemini-Task-Auto/
 │   ├── popup.html / popup.css         # Toolbar Control Deck UI
 │   └── options.html / options.css     # 2-Column Configuration & Audit Console
 ├── scripts/
-│   ├── build.mjs                      # esbuild bundler & manifest verifier
+│   ├── build.mjs                      # Multi-browser esbuild bundler (Chrome, Edge, Firefox, Safari)
+│   ├── package.mjs                    # Zero-dep POSIX ZIP packager for store releases
+│   ├── safari/convert.sh              # macOS xcrun safari-web-extension-converter wrapper
 │   ├── capture_screenshots.mjs        # Headless Chromium 2x screenshot generator
 │   └── blender/
 │       ├── render_icons.py            # Headless Blender 5.1 flat 2D icon generator

@@ -86,6 +86,9 @@ export class PopupController {
       const checked = (e.target as HTMLInputElement).checked;
       void this.updatePatch({ showHud: checked });
     });
+    this.el('reset-hud-btn').addEventListener('click', () => {
+      void this.updatePatch({ hudPosition: null });
+    });
     this.el('snooze-5m').addEventListener('click', () => {
       void this.handleSnooze(5 * 60 * 1000);
     });

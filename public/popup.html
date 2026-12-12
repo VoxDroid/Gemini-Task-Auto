@@ -96,19 +96,29 @@
           </span>
         </label>
 
-        <label class="bank-row" for="hud-toggle">
-          <div class="bank-left">
+        <div class="bank-row hud-row">
+          <label class="bank-left hud-label" for="hud-toggle">
             <img src="assets/icons/icon-log.png" alt="" class="ico" />
             <div class="bank-text">
               <span class="bank-name">In-Page Strip HUD</span>
               <span class="bank-sub">Display live status bar inside Gemini</span>
             </div>
+          </label>
+          <div class="hud-controls">
+            <button
+              id="reset-hud-btn"
+              type="button"
+              class="mech-btn"
+              title="Reset In-Page Strip HUD back to bottom-right safe dock"
+            >
+              RESET POS
+            </button>
+            <label class="switch" for="hud-toggle">
+              <input id="hud-toggle" type="checkbox" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
           </div>
-          <span class="switch">
-            <input id="hud-toggle" type="checkbox" />
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-          </span>
-        </label>
+        </div>
 
         <div class="bank-row snooze-row">
           <div class="bank-left">

@@ -77,7 +77,7 @@ export async function bootstrapContent(): Promise<ContentRuntimeHandle> {
       engine.updateConfig(currentConfig);
       if (hud) {
         hud.setVisible(currentConfig.showHud);
-        hud.applyPosition(currentConfig.hudPosition);
+        hud.applyPosition(currentConfig.hudPosition, true);
         hud.updateStatus(engine.getSnapshot());
       }
     }

@@ -112,6 +112,8 @@ describe('popup/popup-controller & popup/index', () => {
     const hudToggle = document.getElementById('hud-toggle') as HTMLInputElement;
     hudToggle.checked = false;
     hudToggle.dispatchEvent(new Event('change'));
+    document.getElementById('reset-hud-btn')?.click();
+    await Promise.resolve();
 
     // Snooze 5m, 15m, clear
     document.getElementById('snooze-5m')?.click();
@@ -175,10 +177,33 @@ describe('popup/popup-controller & popup/index', () => {
     });
     await failingPopup.init();
     document.getElementById('master-toggle')?.click();
+    document.getElementById('scope-all-btn')?.click();
     document.getElementById('pin-thread-btn')?.click();
     document.getElementById('snooze-5m')?.click();
     document.getElementById('reset-circuit-btn')?.click();
     document.getElementById('scan-btn')?.click();
+    await Promise.resolve();
+
+    // ActiveTab present with failed RESET_CIRCUIT / TRIGGER_SCAN and ok RESET_CIRCUIT when tabStatus & config are null
+    document.documentElement.innerHTML = html;
+    let resetOk = false;
+    const activeTabFailPopup = new PopupController({
+      doc: document,
+      sendMessage: async (msg) => {
+        if (msg.type === 'RESET_CIRCUIT') {
+          return (resetOk ? { ok: true, data: {} } : { ok: false, error: 'fail' }) as never;
+        }
+        return { ok: false, error: 'fail' } as never;
+      },
+      queryActiveTab: async () => ({ id: 9, url: 'https://gemini.google.com/app' } as chrome.tabs.Tab),
+      openOptionsPage: vi.fn(),
+    });
+    await activeTabFailPopup.init();
+    document.getElementById('reset-circuit-btn')?.click();
+    document.getElementById('scan-btn')?.click();
+    await Promise.resolve();
+    resetOk = true;
+    document.getElementById('reset-circuit-btn')?.click();
     await Promise.resolve();
 
     // Config loaded, tab status failed, activeTab has URL without threadId -> hits line 173 & line 125
@@ -333,9 +358,18 @@ describe('options/options-controller & options/index', () => {
     await vi.waitFor(() => expect(document.querySelectorAll('#audit-tbody tr')).toHaveLength(0));
 
     // Error / failed runtime branches in OptionsController
-    const failingOptions = new OptionsController({
+    const allFailOptions = new OptionsController({
       doc: document,
       sendMessage: async () => ({ ok: false, error: 'backend failed' }),
+    });
+    await allFailOptions.init();
+
+    const failingOptions = new OptionsController({
+      doc: document,
+      sendMessage: async (msg) =>
+        msg.type === 'GET_AUDIT_LOG'
+          ? ({ ok: true, data: [] } as never)
+          : ({ ok: false, error: 'backend failed' } as never),
     });
     await failingOptions.init();
     ruleForm.dispatchEvent(new Event('submit', { cancelable: true }));

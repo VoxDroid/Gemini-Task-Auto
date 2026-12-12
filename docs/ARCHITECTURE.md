@@ -4,24 +4,24 @@ This document details the runtime architecture, DOM detection mechanics, safety 
 
 ---
 
-## 1. Runtime Topology (Manifest V3)
+## 1. Runtime Topology (Cross-Browser Manifest V3)
 
-The extension is partitioned into four isolated entry points bundled with `esbuild` (~50 KB total minified JavaScript, zero runtime dependencies):
+The extension is partitioned into four isolated entry points bundled with `esbuild` (~49 KB total minified JavaScript per browser target, zero runtime dependencies), compiled for **Chrome/Brave**, **Microsoft Edge**, **Mozilla Firefox**, and **Apple Safari**:
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Chromium Extension Runtime (MV3)"]
-    BG["Background Service Worker\n(background.js)"]
-    POP["Popup Control Deck\n(popup.html + popup.js)"]
-    OPT["Control Console\n(options.html + options.js)"]
-    STORE[("chrome.storage\nsync + local")]
-    ALARM["chrome.alarms &\nchrome.commands"]
+  subgraph Browser["WebExtension Runtime (MV3 • Chrome / Edge / Firefox / Safari)"]
+    BG["Background Worker / Event Page\n(background.js)"]
+    POP["Popup Faceplate\n(popup.html + popup.js)"]
+    OPT["Switchboard Console\n(options.html + options.js)"]
+    STORE[("storage\nsync + local")]
+    ALARM["alarms &\ncommands"]
   end
 
   subgraph GeminiTab["https://gemini.google.com/*"]
     CS["Content Runtime\n(content.js • all_frames)"]
     ENG["AutoConfirmEngine\n(Observer + 350ms Heartbeat)"]
-    HUD["TaskAutoHud\n(Isolated Shadow DOM)"]
+    HUD["TaskAutoHud\n(Shadow DOM + Safe-Area Snap-Back)"]
     DOM["Gemini Light DOM /\nShadowRoots / Same-Origin Frames"]
   end
 
@@ -39,10 +39,17 @@ flowchart LR
 ### Entry Points
 | Bundle | Format | Responsibility |
 | :--- | :--- | :--- |
-| `src/background/index.ts` | ESM Service Worker | Manages `chrome.storage` reads/writes, `chrome.alarms` snooze expiration (`gta-snooze-end`), `Alt+Shift+A` global toggle command, per-tab telemetry tracking, and toolbar badge state (`ON`, `OFF`, `ZZZ`, `DRY`, `!`, or confirmation count). |
-| `src/content/index.ts` | IIFE Content Script | Runs across `https://gemini.google.com/*` (`all_frames: true`, `match_about_blank: true`). Starts `AutoConfirmEngine` in every frame and mounts `TaskAutoHud` strictly in the top window (`window === window.top`). |
-| `src/popup/index.ts` | IIFE UI Script | Drives the `380px` toolbar control deck: master toggle, live session counters, active thread pinning, custom 2D switch matrix, snooze presets, instant page scan, and recent activity feed. |
-| `src/options/index.ts` | IIFE UI Script | Drives the full-page 2-column console: rule priority management, regex safety validation, thread allowlisting, timing thresholds, outcome-filtered audit ledger, and JSON backup import/export. |
+| `src/background/index.ts` | IIFE Worker / Event Page | Resolves `browser` (Firefox/Safari) or `chrome` (Chrome/Edge/Brave) via `src/shared/browser-api.ts`. Manages storage, `alarms` snooze expiration (`gta-snooze-end`), `Alt+Shift+A` global toggle, per-tab telemetry, and toolbar badge state (`ON`, `OFF`, `ZZZ`, `DRY`, `!`, or confirmation count). |
+| `src/content/index.ts` | IIFE Content Script | Runs across `https://gemini.google.com/*` (`all_frames: true`, `match_about_blank: true`). Starts `AutoConfirmEngine` in every frame and mounts `TaskAutoHud` strictly in the top window (`window === window.top`) with safe-area clamping, smooth snap-back, resize recovery, and double-click / popup `RESET POS` home docking. |
+| `src/popup/index.ts` | IIFE UI Script | Drives the `380px` Swiss/Braun faceplate: master rocker toggle, ruled telemetry readout, active thread pinning, mechanical slide switches, HUD `RESET POS` control, snooze presets, instant page scan, and monospace event tape. |
+| `src/options/index.ts` | IIFE UI Script | Drives the full-page carbon-rail & bone spec-sheet switchboard: rule priority management, regex safety validation, thread allowlisting, 4-cell Braun timing strip, outcome-filtered audit ledger, and JSON backup import/export. |
+
+### Multi-Browser Build & Packaging Pipeline
+- `scripts/build.mjs` compiles all four browser targets into `dist-targets/{chrome,edge,firefox,safari}` and mirrors `chrome` into `dist/` for unpacked developer loading:
+  - **Chrome / Edge / Brave**: MV3 `background.service_worker`, `options_page`, `minimum_chrome_version: "120"`.
+  - **Firefox**: MV3 Event Page (`background.scripts`), `options_ui` (`open_in_tab: true`), `browser_specific_settings.gecko` (`gemini-task-auto@voxdroid.dev`, `strict_min_version: "121.0"`).
+  - **Safari**: MV3 `background.service_worker`, `options_ui`, `256px` master icon, converted to a macOS Xcode project via `scripts/safari/convert.sh` (`xcrun safari-web-extension-converter`).
+- `scripts/package.mjs` generates deterministic, POSIX forward-slash ZIP archives in `release/` with zero external dependencies.
 
 ---
 

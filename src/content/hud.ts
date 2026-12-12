@@ -2,10 +2,53 @@ import type { EngineSnapshot } from '../core/engine';
 import { getExtensionApi } from '../shared/browser-api';
 import type { AuditEntry, HudPosition } from '../shared/types';
 
+export const HUD_SAFE_MARGIN = 18;
+const HUD_SNAP_TRANSITION =
+  'left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+const DEFAULT_HUD_WIDTH = 220;
+const DEFAULT_HUD_HEIGHT = 36;
+
+export interface ClampedHudResult {
+  x: number;
+  y: number;
+  snappedHome: boolean;
+  clamped: boolean;
+}
+
+export function clampHudPosition(
+  pos: HudPosition,
+  viewport: { width: number; height: number },
+  size: { width: number; height: number },
+): ClampedHudResult {
+  const safeWidth = Math.max(size.width, 1);
+  const safeHeight = Math.max(size.height, 1);
+  const maxX = Math.max(HUD_SAFE_MARGIN, Math.round(viewport.width - safeWidth - HUD_SAFE_MARGIN));
+  const maxY = Math.max(HUD_SAFE_MARGIN, Math.round(viewport.height - safeHeight - HUD_SAFE_MARGIN));
+
+  const farOutOfBounds =
+    pos.x < -safeWidth * 0.35 ||
+    pos.y < -safeHeight * 0.35 ||
+    pos.x > viewport.width - safeWidth * 0.65 ||
+    pos.y > viewport.height - safeHeight * 0.65;
+
+  if (farOutOfBounds) {
+    return { x: maxX, y: maxY, snappedHome: true, clamped: true };
+  }
+
+  const x = Math.min(maxX, Math.max(HUD_SAFE_MARGIN, Math.round(pos.x)));
+  const y = Math.min(maxY, Math.max(HUD_SAFE_MARGIN, Math.round(pos.y)));
+  return {
+    x,
+    y,
+    snappedHome: false,
+    clamped: x !== Math.round(pos.x) || y !== Math.round(pos.y),
+  };
+}
+
 export interface HudHandlers {
   onToggle: () => void;
   onResetCircuit: () => void;
-  onSavePosition: (pos: HudPosition) => void;
+  onSavePosition: (pos: HudPosition | null) => void;
 }
 
 export class TaskAutoHud {
@@ -18,12 +61,15 @@ export class TaskAutoHud {
   private resetBtn: HTMLButtonElement | null = null;
   private toastEl: HTMLDivElement | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  private snapTimer: ReturnType<typeof setTimeout> | null = null;
+  private currentPosition: HudPosition | null = null;
   private handlers: HudHandlers;
   private dragging = false;
   private dragOffsetX = 0;
   private dragOffsetY = 0;
   private pointerMoveHandler: ((e: PointerEvent) => void) | null = null;
   private pointerUpHandler: (() => void) | null = null;
+  private resizeHandler: (() => void) | null = null;
 
   constructor(handlers: HudHandlers) {
     this.handlers = handlers;
@@ -35,6 +81,55 @@ export class TaskAutoHud {
     } catch {
       return relPath;
     }
+  }
+
+  private getHostMetrics(): { width: number; height: number } {
+    const rect = this.host!.getBoundingClientRect();
+    return {
+      width: rect.width > 0 ? rect.width : DEFAULT_HUD_WIDTH,
+      height: rect.height > 0 ? rect.height : DEFAULT_HUD_HEIGHT,
+    };
+  }
+
+  private getViewportMetrics(): { width: number; height: number } {
+    return {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    };
+  }
+
+  private clearSnapTimer(): void {
+    if (this.snapTimer !== null) {
+      clearTimeout(this.snapTimer);
+      this.snapTimer = null;
+    }
+  }
+
+  private setDefaultHomeDock(): void {
+    const host = this.host!;
+    host.style.transition = 'none';
+    host.style.left = 'auto';
+    host.style.top = 'auto';
+    host.style.right = `${HUD_SAFE_MARGIN}px`;
+    host.style.bottom = `${HUD_SAFE_MARGIN}px`;
+  }
+
+  private animateToCoordinates(x: number, y: number, finishAtDefaultDock: boolean): void {
+    const host = this.host!;
+    this.clearSnapTimer();
+    host.style.right = 'auto';
+    host.style.bottom = 'auto';
+    host.style.transition = HUD_SNAP_TRANSITION;
+    host.style.left = `${x}px`;
+    host.style.top = `${y}px`;
+    this.snapTimer = setTimeout(() => {
+      this.snapTimer = null;
+      if (finishAtDefaultDock) {
+        this.setDefaultHomeDock();
+      } else {
+        this.host!.style.transition = 'none';
+      }
+    }, 260);
   }
 
   mount(visible: boolean, position: HudPosition | null): void {
@@ -50,7 +145,6 @@ export class TaskAutoHud {
     host.style.zIndex = '2147483645';
     host.style.display = visible ? 'block' : 'none';
     this.host = host;
-    this.applyPosition(position);
 
     const shadow = host.attachShadow({ mode: 'open' });
     this.shadow = shadow;
@@ -153,7 +247,13 @@ export class TaskAutoHud {
 
     const pill = document.createElement('div');
     pill.className = 'gta-pill';
+    pill.title = 'Drag to reposition (double-click to reset to default safe dock)';
     pill.addEventListener('pointerdown', (e) => this.startDrag(e));
+    pill.addEventListener('dblclick', (e) => {
+      const target = e.target as Element | null;
+      if (target?.closest('button')) return;
+      this.resetPosition();
+    });
 
     const lamp = document.createElement('img');
     lamp.className = 'gta-lamp';
@@ -197,6 +297,14 @@ export class TaskAutoHud {
     shadow.append(style, shell);
 
     document.body.appendChild(host);
+    this.applyPosition(position);
+
+    this.resizeHandler = () => {
+      if (!this.dragging && this.currentPosition) {
+        this.applyPosition(this.currentPosition, true);
+      }
+    };
+    window.addEventListener('resize', this.resizeHandler);
   }
 
   unmount(): void {
@@ -204,12 +312,18 @@ export class TaskAutoHud {
       clearTimeout(this.toastTimer);
       this.toastTimer = null;
     }
+    this.clearSnapTimer();
     this.stopDragListeners();
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = null;
+    }
     if (this.host && this.host.parentNode) {
       this.host.parentNode.removeChild(this.host);
     }
     this.host = null;
     this.shadow = null;
+    this.currentPosition = null;
   }
 
   setVisible(visible: boolean): void {
@@ -218,18 +332,51 @@ export class TaskAutoHud {
     }
   }
 
-  applyPosition(position: HudPosition | null): void {
+  resetPosition(): void {
+    this.applyPosition(null, true);
+    this.handlers.onSavePosition(null);
+  }
+
+  applyPosition(position: HudPosition | null, animate = false): void {
     if (!this.host) return;
     if (position) {
-      this.host.style.left = `${position.x}px`;
-      this.host.style.top = `${position.y}px`;
-      this.host.style.right = 'auto';
-      this.host.style.bottom = 'auto';
+      const clamped = clampHudPosition(position, this.getViewportMetrics(), this.getHostMetrics());
+      if (clamped.snappedHome) {
+        this.currentPosition = null;
+        if (animate) {
+          this.animateToCoordinates(clamped.x, clamped.y, true);
+        } else {
+          this.clearSnapTimer();
+          this.setDefaultHomeDock();
+        }
+        return;
+      }
+
+      this.currentPosition = { x: clamped.x, y: clamped.y };
+      if (animate) {
+        this.animateToCoordinates(clamped.x, clamped.y, false);
+      } else {
+        this.clearSnapTimer();
+        this.host.style.transition = 'none';
+        this.host.style.left = `${clamped.x}px`;
+        this.host.style.top = `${clamped.y}px`;
+        this.host.style.right = 'auto';
+        this.host.style.bottom = 'auto';
+      }
+      return;
+    }
+
+    const wasCustomPositioned = this.currentPosition !== null;
+    this.currentPosition = null;
+    if (animate && wasCustomPositioned) {
+      const { width, height } = this.getHostMetrics();
+      const viewport = this.getViewportMetrics();
+      const homeX = Math.max(HUD_SAFE_MARGIN, Math.round(viewport.width - width - HUD_SAFE_MARGIN));
+      const homeY = Math.max(HUD_SAFE_MARGIN, Math.round(viewport.height - height - HUD_SAFE_MARGIN));
+      this.animateToCoordinates(homeX, homeY, true);
     } else {
-      this.host.style.left = 'auto';
-      this.host.style.top = 'auto';
-      this.host.style.right = '18px';
-      this.host.style.bottom = '18px';
+      this.clearSnapTimer();
+      this.setDefaultHomeDock();
     }
   }
 
@@ -294,24 +441,47 @@ export class TaskAutoHud {
   private startDrag(e: PointerEvent): void {
     const target = e.target as Element | null;
     if (target?.closest('button')) return;
-    const rect = this.host!.getBoundingClientRect();
+    const host = this.host!;
+    const rect = host.getBoundingClientRect();
+    this.clearSnapTimer();
     this.dragging = true;
     this.dragOffsetX = e.clientX - rect.left;
     this.dragOffsetY = e.clientY - rect.top;
 
+    let rawX = Math.round(rect.left);
+    let rawY = Math.round(rect.top);
+
+    host.style.transition = 'none';
+    host.style.left = `${rawX}px`;
+    host.style.top = `${rawY}px`;
+    host.style.right = 'auto';
+    host.style.bottom = 'auto';
+
     this.pointerMoveHandler = (moveEvent: PointerEvent) => {
-      const x = Math.max(8, Math.round(moveEvent.clientX - this.dragOffsetX));
-      const y = Math.max(8, Math.round(moveEvent.clientY - this.dragOffsetY));
-      this.applyPosition({ x, y });
+      rawX = Math.round(moveEvent.clientX - this.dragOffsetX);
+      rawY = Math.round(moveEvent.clientY - this.dragOffsetY);
+      host.style.left = `${rawX}px`;
+      host.style.top = `${rawY}px`;
     };
 
     this.pointerUpHandler = () => {
       this.dragging = false;
-      const finalRect = this.host!.getBoundingClientRect();
-      this.handlers.onSavePosition({
-        x: Math.max(8, Math.round(finalRect.left)),
-        y: Math.max(8, Math.round(finalRect.top)),
-      });
+      const clamped = clampHudPosition(
+        { x: rawX, y: rawY },
+        this.getViewportMetrics(),
+        this.getHostMetrics(),
+      );
+      if (clamped.snappedHome) {
+        this.currentPosition = null;
+        this.animateToCoordinates(clamped.x, clamped.y, true);
+        this.handlers.onSavePosition(null);
+      } else {
+        this.currentPosition = { x: clamped.x, y: clamped.y };
+        if (clamped.clamped) {
+          this.animateToCoordinates(clamped.x, clamped.y, false);
+        }
+        this.handlers.onSavePosition({ x: clamped.x, y: clamped.y });
+      }
       this.stopDragListeners();
     };
 

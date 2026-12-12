@@ -521,9 +521,9 @@ describe('core/matcher', () => {
     const throwingMatchesBtn = document.createElement('button');
     throwingMatchesBtn.textContent = 'Trigger';
     setElementRect(throwingMatchesBtn);
-    throwingMatchesBtn.matches = () => {
+    throwingMatchesBtn.matches = (() => {
       throw new Error('bad matches');
-    };
+    }) as unknown as typeof throwingMatchesBtn.matches;
     shell.appendChild(throwingMatchesBtn);
     expect(matchCandidate(throwingMatchesBtn, { strictContext: false, rules: [laxConfig.rules[3]!] })).toBeNull();
 
@@ -712,5 +712,33 @@ describe('core/selector-generator & click-dispatcher', () => {
     expect(dispatchSafeClick(fallbackBtn)).toEqual({ ok: true });
     expect(clickSpy).toHaveBeenCalledTimes(1);
     (globalThis as Record<string, unknown>).PointerEvent = origPointer;
+  });
+
+  it('covers non-interactive shadow inner buttons, SVG role=button nodes, and CSS.escape fallback', () => {
+    const shell = createGeminiShell();
+    const host = document.createElement('gem-button');
+    const sr = host.attachShadow({ mode: 'open' });
+    const disabledInner = document.createElement('button');
+    disabledInner.disabled = true;
+    sr.appendChild(disabledInner);
+    shell.appendChild(host);
+    expect(resolveClickableTarget(host)).toBe(host);
+
+    const svgBtn = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svgBtn.setAttribute('role', 'button');
+    shell.appendChild(svgBtn);
+    expect(collectActionCandidates(shell)).not.toContain(svgBtn as unknown as HTMLElement);
+    expect(collectActionCandidates(shell, ['[[[invalid'])).not.toContain(svgBtn as unknown as HTMLElement);
+
+    const origCss = (globalThis as Record<string, unknown>).CSS;
+    try {
+      (globalThis as Record<string, unknown>).CSS = undefined;
+      const target = document.createElement('button');
+      target.id = 'custom:btn.1';
+      shell.appendChild(target);
+      expect(generateStableSelector(target, document)).toContain('custom\\:btn\\.1');
+    } finally {
+      (globalThis as Record<string, unknown>).CSS = origCss;
+    }
   });
 });

@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -33,7 +33,7 @@ jobs:
         run: npm run package
 
       - name: Upload multi-browser extension artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gemini-task-auto-webext-builds
           path: release/*.zip
@@ -44,10 +44,10 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -61,7 +61,7 @@ jobs:
       - name: Convert to Safari macOS Xcode project
         run: npm run build:safari-xcode
 
-      - name: Verify unsigned macOS Xcode build
+      - name: Verify macOS Xcode build
         run: |
           xcodebuild \
             -project "safari-xcode/Gemini-Task-Auto/Gemini-Task-Auto.xcodeproj" \
@@ -78,7 +78,7 @@ jobs:
           (cd safari-xcode && zip -r "../release/Gemini-Task-Auto-safari-macos-xcode.zip" "Gemini-Task-Auto")
 
       - name: Upload Safari Xcode artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gemini-task-auto-safari-macos-xcode
           path: release/Gemini-Task-Auto-safari-macos-xcode.zip

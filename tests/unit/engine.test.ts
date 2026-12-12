@@ -187,5 +187,7 @@ describe('core/engine', () => {
     expect(quietEngine.scanNow(9000)).toHaveLength(1);
 
     engine.stop();
+    engine.stop(); // idempotent stop when already stopped
+    engine.resetCircuit(); // resetCircuit while not running
   });
 });

@@ -48,7 +48,7 @@ export function createChromeMock(): ChromeMockController {
   const createdAlarms: Array<{ name: string; when: number }> = [];
   const clearedAlarms: string[] = [];
   const activeTabs: chrome.tabs.Tab[] = [
-    { id: 7, index: 0, windowId: 1, highlighted: true, active: true, pinned: false, incognito: false, selected: true, discarded: false, autoDiscardable: true, groupId: -1, url: 'https://gemini.google.com/app/2d1fa03f3ac8dfdf' },
+    { id: 7, index: 0, windowId: 1, highlighted: true, active: true, pinned: false, incognito: false, selected: true, discarded: false, autoDiscardable: true, frozen: false, lastAccessed: 0, groupId: -1, url: 'https://gemini.google.com/app/2d1fa03f3ac8dfdf' },
   ];
 
   let failSyncGet = false;

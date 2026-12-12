@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TaskAutoHud } from '../../src/content/hud';
+import { HUD_SAFE_MARGIN, TaskAutoHud, clampHudPosition } from '../../src/content/hud';
 import { bootstrapContent } from '../../src/content/index';
 import { CONFIG_STORAGE_KEY, createDefaultConfig } from '../../src/shared/defaults';
 import { createChromeMock } from '../helpers/chrome-mock';
@@ -127,16 +127,78 @@ describe('content/hud', () => {
     vi.advanceTimersByTime(3300);
     expect(toast.style.display).toBe('none');
 
-    // Dragging pill
-    setElementRect(host, { left: 50, top: 60, width: 200, height: 40 });
+    // Dragging pill inside safe area
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1200 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    setElementRect(host, { left: 100, top: 120, width: 200, height: 40 });
     const pill = shadow.querySelector('.gta-pill')!;
     const PointerEvt = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
-    pill.dispatchEvent(new PointerEvt('pointerdown', { bubbles: true, clientX: 60, clientY: 70 }));
-    window.dispatchEvent(new PointerEvt('pointermove', { bubbles: true, clientX: 110, clientY: 130 }));
+    pill.dispatchEvent(new PointerEvt('pointerdown', { bubbles: true, clientX: 110, clientY: 130 }));
+    window.dispatchEvent(new PointerEvt('pointermove', { bubbles: true, clientX: 160, clientY: 190 }));
     window.dispatchEvent(new PointerEvt('pointerup', { bubbles: true }));
-    expect(onSavePosition).toHaveBeenCalledTimes(1);
+    expect(onSavePosition).toHaveBeenLastCalledWith({ x: 150, y: 180 });
+
+    // Dragging slightly into safe margin smoothly clamps back into safe area
+    setElementRect(host, { left: 150, top: 180, width: 200, height: 40 });
+    pill.dispatchEvent(new PointerEvt('pointerdown', { bubbles: true, clientX: 150, clientY: 180 }));
+    window.dispatchEvent(new PointerEvt('pointermove', { bubbles: true, clientX: 4, clientY: 5 }));
+    window.dispatchEvent(new PointerEvt('pointerup', { bubbles: true }));
+    expect(onSavePosition).toHaveBeenLastCalledWith({ x: HUD_SAFE_MARGIN, y: HUD_SAFE_MARGIN });
+    expect(host.style.transition).toContain('cubic-bezier');
+    vi.advanceTimersByTime(270);
+    expect(host.style.transition).toBe('none');
+
+    // Dragging far into an off-screen corner smoothly returns to default home dock
+    setElementRect(host, { left: 200, top: 200, width: 200, height: 40 });
+    pill.dispatchEvent(new PointerEvt('pointerdown', { bubbles: true, clientX: 200, clientY: 200 }));
+    window.dispatchEvent(new PointerEvt('pointermove', { bubbles: true, clientX: -120, clientY: -80 }));
+    window.dispatchEvent(new PointerEvt('pointerup', { bubbles: true }));
+    expect(onSavePosition).toHaveBeenLastCalledWith(null);
+    vi.advanceTimersByTime(270);
+    expect(host.style.right).toBe(`${HUD_SAFE_MARGIN}px`);
+    expect(host.style.bottom).toBe(`${HUD_SAFE_MARGIN}px`);
+
+    // Apply custom position near edge, resize window slightly so it smoothly clamps without snapping home
+    hud.applyPosition({ x: 420, y: 360 });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 600 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 400 });
+    window.dispatchEvent(new Event('resize'));
+    expect(host.style.left).toBe(`${600 - 200 - HUD_SAFE_MARGIN}px`);
+    expect(host.style.top).toBe(`${400 - 40 - HUD_SAFE_MARGIN}px`);
+    expect(host.style.transition).toContain('cubic-bezier');
+
+    // Double-click on button inside pill is ignored; double-click on pill resets position home
+    btns[0]?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    const callsBeforeReset = onSavePosition.mock.calls.length;
+    pill.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(onSavePosition.mock.calls.length).toBe(callsBeforeReset + 1);
+    expect(onSavePosition).toHaveBeenLastCalledWith(null);
+
+    // Apply far-out-of-bounds position both without and with animation
+    hud.applyPosition({ x: 5000, y: 5000 }, false);
+    expect(host.style.right).toBe(`${HUD_SAFE_MARGIN}px`);
+    hud.applyPosition({ x: 5000, y: 5000 }, true);
+    expect(host.style.transition).toContain('cubic-bezier');
+
+    // Pure helper unit assertions
+    expect(clampHudPosition({ x: 100, y: 100 }, { width: 1000, height: 800 }, { width: 200, height: 40 })).toEqual({
+      x: 100,
+      y: 100,
+      snappedHome: false,
+      clamped: false,
+    });
+    expect(clampHudPosition({ x: 100, y: 100 }, { width: 1000, height: 800 }, { width: 0, height: 0 })).toEqual({
+      x: 100,
+      y: 100,
+      snappedHome: false,
+      clamped: false,
+    });
+
+    // Resize while docked at default home position is a safe no-op
+    window.dispatchEvent(new Event('resize'));
 
     hud.unmount();
+    hud.unmount(); // idempotent unmount when already detached
     expect(document.getElementById('gta-hud-host')).toBeNull();
   });
 
