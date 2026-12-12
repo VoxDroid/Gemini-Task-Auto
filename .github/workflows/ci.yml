@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify:
-    name: Typecheck, Build & 100% Coverage
+    name: Typecheck, Multi-Browser Build & 100% Coverage
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -29,12 +29,55 @@ jobs:
       - name: Run full verification suite
         run: npm run verify
 
-      - name: Package dist bundle
-        run: cd dist && zip -r ../gemini-task-auto-dist.zip .
+      - name: Package Chrome, Edge, Firefox & Safari bundles
+        run: npm run package
 
-      - name: Upload extension artifact
+      - name: Upload multi-browser extension artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: gemini-task-auto-dist
-          path: gemini-task-auto-dist.zip
+          name: gemini-task-auto-webext-builds
+          path: release/*.zip
+          retention-days: 14
+
+  safari-xcode:
+    name: Verify macOS Safari Xcode Conversion
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Safari Web Extension target
+        run: npm run build:safari
+
+      - name: Convert to Safari macOS Xcode project
+        run: npm run build:safari-xcode
+
+      - name: Verify unsigned macOS Xcode build
+        run: |
+          xcodebuild \
+            -project "safari-xcode/Gemini-Task-Auto/Gemini-Task-Auto.xcodeproj" \
+            -scheme "Gemini-Task-Auto (macOS)" \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package Safari Xcode project
+        run: |
+          mkdir -p release
+          (cd safari-xcode && zip -r "../release/Gemini-Task-Auto-safari-macos-xcode.zip" "Gemini-Task-Auto")
+
+      - name: Upload Safari Xcode artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-task-auto-safari-macos-xcode
+          path: release/Gemini-Task-Auto-safari-macos-xcode.zip
           retention-days: 14

@@ -1,3 +1,4 @@
+import { getExtensionApi } from '../shared/browser-api';
 import { sendRuntimeMessage } from '../shared/messaging';
 import { extractThreadId, isSnoozed } from '../shared/scope';
 import type {
@@ -267,11 +268,12 @@ export function createBrowserPopupDeps(): PopupRuntimeDeps {
     doc: document,
     sendMessage: (msg) => sendRuntimeMessage(msg),
     queryActiveTab: async () => {
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      const api = getExtensionApi();
+      const tabs = await api.tabs.query({ active: true, currentWindow: true });
       return tabs[0] ?? null;
     },
     openOptionsPage: () => {
-      void chrome.runtime.openOptionsPage();
+      void getExtensionApi().runtime.openOptionsPage();
     },
   };
 }

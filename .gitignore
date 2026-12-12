@@ -1,5 +1,8 @@
 node_modules/
 dist/
+dist-targets/
+release/
+safari-xcode/
 coverage/
 *.blend1
 .DS_Store

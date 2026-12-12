@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { getExtensionApi, hasExtensionRuntime } from '../../src/shared/browser-api';
 import {
   AUDIT_STORAGE_KEY,
   CONFIG_STORAGE_KEY,
@@ -401,5 +402,35 @@ describe('shared/storage & messaging', () => {
       ok: false,
       error: 'Tab message failed.',
     });
+  });
+
+  it('resolves browser namespace on Firefox/Safari and falls back to chrome on Chromium', () => {
+    const g = globalThis as Record<string, unknown>;
+    const prevChrome = g.chrome;
+    const prevBrowser = g.browser;
+    try {
+      const chromeMock = createChromeMock().chrome;
+      const browserMock = createChromeMock().chrome;
+
+      delete g.browser;
+      delete g.chrome;
+      expect(hasExtensionRuntime()).toBe(false);
+      expect(getExtensionApi()).toBeUndefined();
+
+      g.chrome = chromeMock;
+      expect(hasExtensionRuntime()).toBe(true);
+      expect(getExtensionApi()).toBe(chromeMock);
+
+      g.browser = browserMock;
+      expect(hasExtensionRuntime()).toBe(true);
+      expect(getExtensionApi()).toBe(browserMock);
+    } finally {
+      g.chrome = prevChrome;
+      if (prevBrowser === undefined) {
+        delete g.browser;
+      } else {
+        g.browser = prevBrowser;
+      }
+    }
   });
 });

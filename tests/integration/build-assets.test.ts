@@ -13,37 +13,68 @@ function readPngHeader(filePath: string): { width: number; height: number; color
   return { width, height, colorType };
 }
 
+interface BuiltManifest {
+  manifest_version: number;
+  name: string;
+  minimum_chrome_version?: string;
+  background: { service_worker?: string; scripts?: string[] };
+  action: { default_popup: string; default_icon: Record<string, string> };
+  options_page?: string;
+  options_ui?: { page: string; open_in_tab?: boolean };
+  icons: Record<string, string>;
+  content_scripts: Array<{ js: string[]; matches: string[] }>;
+  browser_specific_settings?: { gecko?: { id: string; strict_min_version: string } };
+}
+
 describe('integration/build-assets', () => {
-  it('validates dist/manifest.json, lightweight JS bundles, and Blender RGBA PNG icons', () => {
+  it('validates dist/ and all 4 browser targets (chrome, edge, firefox, safari) with Blender RGBA PNG icons', () => {
     const distDir = resolve('dist');
-    const manifestPath = join(distDir, 'manifest.json');
-    expect(existsSync(manifestPath)).toBe(true);
-
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
-      manifest_version: number;
-      name: string;
-      background: { service_worker: string };
-      action: { default_popup: string; default_icon: Record<string, string> };
-      options_page: string;
-      icons: Record<string, string>;
-      content_scripts: Array<{ js: string[]; matches: string[] }>;
-    };
-
-    expect(manifest.manifest_version).toBe(3);
-    expect(manifest.name).toBe('Gemini-Task-Auto');
-    expect(manifest.content_scripts[0]?.matches).toEqual(['https://gemini.google.com/*']);
+    const targetDirs = [
+      { name: 'dist', dir: distDir },
+      { name: 'chrome', dir: resolve('dist-targets', 'chrome') },
+      { name: 'edge', dir: resolve('dist-targets', 'edge') },
+      { name: 'firefox', dir: resolve('dist-targets', 'firefox') },
+      { name: 'safari', dir: resolve('dist-targets', 'safari') },
+    ];
 
     const jsFiles = ['background.js', 'content.js', 'popup.js', 'options.js'];
-    let totalBytes = 0;
-    for (const f of jsFiles) {
-      const full = join(distDir, f);
-      expect(existsSync(full)).toBe(true);
-      totalBytes += statSync(full).size;
-    }
-    expect(totalBytes).toBeLessThan(100 * 1024);
 
-    expect(existsSync(join(distDir, manifest.action.default_popup))).toBe(true);
-    expect(existsSync(join(distDir, manifest.options_page))).toBe(true);
+    for (const { name, dir } of targetDirs) {
+      const manifestPath = join(dir, 'manifest.json');
+      expect(existsSync(manifestPath)).toBe(true);
+
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as BuiltManifest;
+      expect(manifest.manifest_version).toBe(3);
+      expect(manifest.name).toBe('Gemini-Task-Auto');
+      expect(manifest.content_scripts[0]?.matches).toEqual(['https://gemini.google.com/*']);
+
+      if (name === 'firefox') {
+        expect(manifest.background.scripts).toEqual(['background.js']);
+        expect(manifest.options_ui?.page).toBe('options.html');
+        expect(manifest.options_page).toBeUndefined();
+        expect(manifest.browser_specific_settings?.gecko?.id).toBe('gemini-task-auto@voxdroid.dev');
+      } else if (name === 'safari') {
+        expect(manifest.background.service_worker).toBe('background.js');
+        expect(manifest.options_ui?.page).toBe('options.html');
+        expect(manifest.icons['256']).toBe('assets/icons/icon-256.png');
+      } else {
+        expect(manifest.background.service_worker).toBe('background.js');
+        expect(manifest.options_page).toBe('options.html');
+        expect(manifest.minimum_chrome_version).toBe('120');
+      }
+
+      let totalBytes = 0;
+      for (const f of jsFiles) {
+        const full = join(dir, f);
+        expect(existsSync(full)).toBe(true);
+        totalBytes += statSync(full).size;
+      }
+      expect(totalBytes).toBeLessThan(100 * 1024);
+
+      expect(existsSync(join(dir, manifest.action.default_popup))).toBe(true);
+      const optionsPath = manifest.options_page ?? manifest.options_ui?.page ?? '';
+      expect(existsSync(join(dir, optionsPath))).toBe(true);
+    }
 
     const expectedSizes: Record<string, number> = {
       'icon-16.png': 16,

@@ -1,4 +1,5 @@
 import { AutoConfirmEngine } from '../core/engine';
+import { getExtensionApi, hasExtensionRuntime } from '../shared/browser-api';
 import { CONFIG_STORAGE_KEY, sanitizeConfig } from '../shared/defaults';
 import { sendRuntimeMessage } from '../shared/messaging';
 import { loadConfig, saveConfig } from '../shared/storage';
@@ -103,8 +104,9 @@ export async function bootstrapContent(): Promise<ContentRuntimeHandle> {
     }
   };
 
-  chrome.storage.onChanged.addListener(storageListener);
-  chrome.runtime.onMessage.addListener(messageListener);
+  const api = getExtensionApi();
+  api.storage.onChanged.addListener(storageListener);
+  api.runtime.onMessage.addListener(messageListener);
 
   return {
     engine,
@@ -112,13 +114,10 @@ export async function bootstrapContent(): Promise<ContentRuntimeHandle> {
     dispose: () => {
       engine.stop();
       hud?.unmount();
-      chrome.storage.onChanged.removeListener(storageListener);
-      chrome.runtime.onMessage.removeListener(messageListener);
+      api.storage.onChanged.removeListener(storageListener);
+      api.runtime.onMessage.removeListener(messageListener);
     },
   };
 }
 
-export const autoBootstrapPromise =
-  typeof chrome !== 'undefined' && chrome.runtime && chrome.storage
-    ? bootstrapContent()
-    : null;
+export const autoBootstrapPromise = hasExtensionRuntime() ? bootstrapContent() : null;

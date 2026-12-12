@@ -6,6 +6,7 @@
     <a href="https://github.com/VoxDroid/Gemini-Task-Auto/actions/workflows/ci.yml"><img src="https://github.com/VoxDroid/Gemini-Task-Auto/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <img src="https://img.shields.io/badge/coverage-100%25-1f7a4c?style=flat" alt="100% Coverage" />
     <img src="https://img.shields.io/badge/manifest-v3-141413?style=flat" alt="Manifest V3" />
+    <img src="https://img.shields.io/badge/browsers-Chrome%20%7C%20Edge%20%7C%20Firefox%20%7C%20Safari-141413?style=flat" alt="Multi-Browser" />
     <img src="https://img.shields.io/badge/TypeScript-strict-e04826?style=flat" alt="TypeScript Strict" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f7a4c?style=flat" alt="MIT License" /></a>
   </p>
@@ -65,22 +66,26 @@ When running multi-step workspace actions or shell workflows on `https://gemini.
 
 ## Installation
 
-### Load Unpacked in Brave / Chrome / Edge
+### Multi-Browser Builds (Chrome, Brave, Edge, Firefox, Safari)
 
-1. Clone the repository and build the production `dist/` bundle:
-   ```bash
-   git clone https://github.com/VoxDroid/Gemini-Task-Auto.git
-   cd Gemini-Task-Auto
-   npm install
-   npm run build
-   ```
-2. Open your browser's extensions page:
-   - **Brave**: `brave://extensions`
-   - **Chrome**: `chrome://extensions`
-   - **Edge**: `edge://extensions`
-3. Enable **Developer mode** in the top-right corner.
-4. Click **Load unpacked** and select the generated `dist/` folder.
-5. Open any `https://gemini.google.com/app/*` conversation — active `Allow` prompts will be confirmed automatically while **Auto-Confirm ON** is active.
+Build all 4 browser targets locally (~50 KB JS per target, zero runtime dependencies):
+
+```bash
+git clone https://github.com/VoxDroid/Gemini-Task-Auto.git
+cd Gemini-Task-Auto
+npm install
+npm run build        # Builds dist/ + dist-targets/{chrome,edge,firefox,safari}
+npm run package      # Creates store-ready ZIPs in release/
+```
+
+| Browser | Output Directory / Archive | How to Load |
+| :--- | :--- | :--- |
+| **Chrome / Brave** | `dist/` or `dist-targets/chrome/` | Open `chrome://extensions` or `brave://extensions` → enable **Developer mode** → **Load unpacked** |
+| **Microsoft Edge** | `dist-targets/edge/` | Open `edge://extensions` → enable **Developer mode** → **Load unpacked** |
+| **Mozilla Firefox** | `dist-targets/firefox/` | Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on...** → select `dist-targets/firefox/manifest.json` (or install signed `.zip` / `.xpi` from Releases) |
+| **Apple Safari (macOS)** | `dist-targets/safari/` | On macOS with Xcode, run `npm run build:safari-xcode` (or download `*-safari-macos-xcode.zip` from GitHub Releases), open in Xcode, and enable in **Safari → Settings → Extensions** |
+
+Once loaded, open any `https://gemini.google.com/app/*` conversation — active `Allow` prompts will be confirmed automatically while **Auto-Confirm ON** is active.
 
 ---
 
@@ -138,13 +143,16 @@ Gemini-Task-Auto/
 ### Commands
 
 ```bash
-npm run typecheck      # Strict TypeScript type checking (tsc --noEmit)
-npm run build          # Bundle minified MV3 extension into dist/
-npm run test           # Run Vitest unit, integration, and chaos suites
-npm run test:coverage  # Run tests with strict 100% V8 coverage enforcement
-npm run verify         # Full pipeline: typecheck + build + 100% coverage test suite
-npm run build:icons    # Regenerate all 17 flat 2D PNG icons via headless Blender 5.1
-npm run screenshots    # Regenerate 2x Retina documentation screenshots into docs/screenshots/
+npm run typecheck          # Strict TypeScript type checking (tsc --noEmit)
+npm run build              # Build dist/ + dist-targets/{chrome,edge,firefox,safari}
+npm run build:firefox      # Build a single target (build:chrome | build:edge | build:firefox | build:safari)
+npm run build:safari-xcode # Convert dist-targets/safari/ to a macOS Xcode project (macOS only)
+npm run package            # Create POSIX store-ready ZIPs for all 4 browsers in release/
+npm run test               # Run Vitest unit, integration, and chaos suites
+npm run test:coverage      # Run tests with strict 100% V8 coverage enforcement
+npm run verify             # Full pipeline: typecheck + multi-browser build + 100% coverage suite
+npm run build:icons        # Regenerate all 17 flat 2D PNG icons via headless Blender 5.1
+npm run screenshots        # Regenerate 2x Retina documentation screenshots into docs/screenshots/
 ```
 
 ### 100% Test Coverage Standard

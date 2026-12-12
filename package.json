@@ -7,6 +7,12 @@
   "scripts": {
     "build:icons": "node scripts/blender/run_blender.mjs",
     "build": "node scripts/build.mjs",
+    "build:chrome": "node scripts/build.mjs --target=chrome",
+    "build:edge": "node scripts/build.mjs --target=edge",
+    "build:firefox": "node scripts/build.mjs --target=firefox",
+    "build:safari": "node scripts/build.mjs --target=safari",
+    "build:safari-xcode": "bash scripts/safari/convert.sh",
+    "package": "node scripts/package.mjs",
     "screenshots": "node scripts/capture_screenshots.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

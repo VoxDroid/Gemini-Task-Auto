@@ -1,4 +1,5 @@
 import type { EngineSnapshot } from '../core/engine';
+import { getExtensionApi } from '../shared/browser-api';
 import type { AuditEntry, HudPosition } from '../shared/types';
 
 export interface HudHandlers {
@@ -30,7 +31,7 @@ export class TaskAutoHud {
 
   private getAssetUrl(relPath: string): string {
     try {
-      return chrome.runtime.getURL(relPath);
+      return getExtensionApi().runtime.getURL(relPath);
     } catch {
       return relPath;
     }

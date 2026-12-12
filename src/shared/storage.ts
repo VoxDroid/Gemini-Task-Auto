@@ -1,3 +1,4 @@
+import { getExtensionApi } from './browser-api';
 import {
   AUDIT_STORAGE_KEY,
   CONFIG_STORAGE_KEY,
@@ -20,9 +21,10 @@ export interface StorageProvider {
 
 function getProvider(provider?: StorageProvider): StorageProvider {
   if (provider) return provider;
+  const api = getExtensionApi();
   return {
-    sync: chrome.storage.sync,
-    local: chrome.storage.local,
+    sync: api.storage.sync,
+    local: api.storage.local,
   };
 }
 

@@ -253,48 +253,48 @@ export class BackgroundController {
     if (status?.circuitTripped) {
       return {
         text: '!',
-        color: '#d9822b',
+        color: '#e04826',
         title: 'Gemini-Task-Auto: Circuit breaker tripped',
       };
     }
     if (!config.enabled) {
       return {
         text: 'OFF',
-        color: '#525866',
+        color: '#141413',
         title: 'Gemini-Task-Auto: Off',
       };
     }
     if (isSnoozed(config, now)) {
       return {
         text: 'ZZZ',
-        color: '#d9822b',
+        color: '#c97a16',
         title: 'Gemini-Task-Auto: Snoozed',
       };
     }
     if (config.dryRun) {
       return {
         text: 'DRY',
-        color: '#c89b54',
+        color: '#c97a16',
         title: 'Gemini-Task-Auto: Dry-run preview active',
       };
     }
     if (status && !status.inScope) {
       return {
         text: '-',
-        color: '#525866',
+        color: '#6e6a63',
         title: 'Gemini-Task-Auto: Thread out of scope',
       };
     }
     if (status && status.sessionConfirmed > 0) {
       return {
         text: String(status.sessionConfirmed),
-        color: '#2fb36d',
+        color: '#1f7a4c',
         title: `Gemini-Task-Auto: Active (${status.sessionConfirmed} confirmed)`,
       };
     }
     return {
       text: 'ON',
-      color: '#2fb36d',
+      color: '#1f7a4c',
       title: 'Gemini-Task-Auto: Armed',
     };
   }
