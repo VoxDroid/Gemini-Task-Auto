@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gemini-Task-Auto</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <header class="panel-header">
+        <div class="brand">
+          <img src="assets/icons/icon-48.png" alt="Gemini-Task-Auto" class="brand-icon" />
+          <div>
+            <h1>Gemini-Task-Auto</h1>
+            <p class="subtitle">Task Switchboard</p>
+          </div>
+        </div>
+        <div class="lamp-wrap">
+          <img id="status-lamp" src="assets/icons/lamp-armed.png" alt="Status" class="lamp-icon" />
+          <span id="status-text" class="status-text">ARMED</span>
+        </div>
+      </header>
+
+      <section class="hero-card">
+        <button id="master-toggle" type="button" class="rocker-btn" aria-pressed="true">
+          <img id="power-icon" src="assets/icons/icon-power-on.png" alt="" class="rocker-icon" />
+          <div class="rocker-copy">
+            <span id="master-label" class="rocker-title">Auto-Confirm ON</span>
+            <span class="rocker-hint">Shortcut: Alt+Shift+A</span>
+          </div>
+        </button>
+      </section>
+
+      <section id="circuit-banner" class="alert-banner hidden">
+        <span>Burst circuit breaker tripped.</span>
+        <button id="reset-circuit-btn" type="button" class="mini-btn warn">Reset</button>
+      </section>
+
+      <section class="telemetry-grid">
+        <div class="metric-card">
+          <span class="metric-label">Confirmed</span>
+          <strong id="confirmed-count" class="metric-value">0</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Held</span>
+          <strong id="blocked-count" class="metric-value amber">0</strong>
+        </div>
+        <div class="metric-card thread-card">
+          <span class="metric-label">Active Thread</span>
+          <strong id="thread-id" class="metric-value mono">--</strong>
+        </div>
+      </section>
+
+      <section class="controls-card">
+        <div class="control-row">
+          <div class="control-title">
+            <img src="assets/icons/icon-scope.png" alt="" />
+            <span>Thread Scope</span>
+          </div>
+          <div class="pill-group">
+            <button id="scope-all-btn" type="button" class="mini-btn">All</button>
+            <button id="pin-thread-btn" type="button" class="mini-btn">Pin Thread</button>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <span class="control-title">
+            <img src="assets/icons/icon-shield.png" alt="" />
+            <span>Safety Guard</span>
+          </span>
+          <input id="safety-toggle" type="checkbox" />
+        </label>
+
+        <label class="toggle-row">
+          <span class="control-title">
+            <img src="assets/icons/icon-bolt.png" alt="" />
+            <span>Dry-Run Preview</span>
+          </span>
+          <input id="dryrun-toggle" type="checkbox" />
+        </label>
+
+        <label class="toggle-row">
+          <span class="control-title">
+            <img src="assets/icons/icon-log.png" alt="" />
+            <span>In-Page HUD</span>
+          </span>
+          <input id="hud-toggle" type="checkbox" />
+        </label>
+
+        <div class="control-row">
+          <div class="control-title">
+            <img src="assets/icons/icon-pause.png" alt="" />
+            <span id="snooze-label">Snooze</span>
+          </div>
+          <div class="pill-group">
+            <button id="snooze-5m" type="button" class="mini-btn">5m</button>
+            <button id="snooze-15m" type="button" class="mini-btn">15m</button>
+            <button id="snooze-clear" type="button" class="mini-btn hidden">Resume</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="actions-bar">
+        <button id="pick-btn" type="button" class="action-btn">
+          <img src="assets/icons/icon-picker.png" alt="" />
+          <span>Pick Button</span>
+        </button>
+        <button id="options-btn" type="button" class="action-btn">
+          <img src="assets/icons/icon-settings.png" alt="" />
+          <span>Rules &amp; Ledger</span>
+        </button>
+      </section>
+
+      <section class="feed-card">
+        <div class="feed-head">
+          <span>Recent Events</span>
+          <span id="feed-count" class="mono">0</span>
+        </div>
+        <ul id="recent-list" class="recent-list">
+          <li class="empty-row">No confirmation events recorded yet.</li>
+        </ul>
+      </section>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "gemini-task-auto",
+  "version": "1.0.0",
+  "description": "Lightweight auto-confirm switchboard and safety guard for Gemini workspace tasks.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build:icons": "node scripts/blender/run_blender.mjs",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "verify": "npm run typecheck && npm run build && npm run test:coverage"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.295",
+    "@types/node": "^22.10.2",
+    "@vitest/coverage-v8": "^3.0.5",
+    "esbuild": "^0.24.2",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

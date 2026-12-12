@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gemini-Task-Auto Switchboard</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <header class="topbar">
+        <div class="brand">
+          <img src="assets/icons/icon-128.png" alt="Gemini-Task-Auto" />
+          <div>
+            <h1>Gemini-Task-Auto Switchboard</h1>
+            <p>Rules, thread scoping, safety guard, and confirmation ledger</p>
+          </div>
+        </div>
+        <span id="save-banner" class="save-banner" role="status"></span>
+      </header>
+
+      <div class="grid">
+        <section class="card">
+          <div class="card-head">
+            <img src="assets/icons/icon-settings.png" alt="" />
+            <h2>Confirmation Rules</h2>
+          </div>
+          <div id="rules-list" class="stack"></div>
+          <form id="add-rule-form" class="inline-form">
+            <input id="rule-name" type="text" placeholder="Rule name" required />
+            <select id="rule-mode">
+              <option value="exact">Exact label</option>
+              <option value="contains">Contains text</option>
+              <option value="regex">Regex</option>
+              <option value="selector">CSS selector</option>
+            </select>
+            <input id="rule-pattern" type="text" placeholder="Allow / CSS selector" required />
+            <label class="inline-check">
+              <input id="rule-context" type="checkbox" checked />
+              <span>Require dialog context</span>
+            </label>
+            <button type="submit" class="btn primary">Add Rule</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <img src="assets/icons/icon-scope.png" alt="" />
+            <h2>Thread Scope &amp; Pinned Chats</h2>
+          </div>
+          <div class="scope-radios">
+            <label>
+              <input type="radio" name="scopeMode" value="all" />
+              <span>All Gemini chats</span>
+            </label>
+            <label>
+              <input type="radio" name="scopeMode" value="pinned" />
+              <span>Pinned threads only</span>
+            </label>
+          </div>
+          <form id="add-thread-form" class="inline-form">
+            <input
+              id="thread-input"
+              type="text"
+              placeholder="Paste thread ID or https://gemini.google.com/app/..."
+              required
+            />
+            <button type="submit" class="btn primary">Pin Thread</button>
+          </form>
+          <ul id="pinned-threads-list" class="chip-list"></ul>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <img src="assets/icons/icon-shield.png" alt="" />
+            <h2>Safety Guard &amp; Timing</h2>
+          </div>
+          <div class="fields-grid">
+            <label class="field">
+              <span>Confirm settle delay (ms)</span>
+              <input id="delay-ms" type="number" min="0" max="3000" />
+            </label>
+            <label class="field">
+              <span>Per-action cooldown (ms)</span>
+              <input id="cooldown-ms" type="number" min="200" max="30000" />
+            </label>
+            <label class="field">
+              <span>Burst circuit limit</span>
+              <input id="burst-limit" type="number" min="1" max="50" />
+            </label>
+            <label class="field">
+              <span>Burst window (ms)</span>
+              <input id="burst-window-ms" type="number" min="1000" max="60000" />
+            </label>
+          </div>
+          <label class="inline-check">
+            <input id="strict-context-toggle" type="checkbox" />
+            <span>Require confirmation card / paired negative button for text rules</span>
+          </label>
+          <label class="field">
+            <span>Blocked danger keywords (comma separated)</span>
+            <textarea id="danger-keywords" rows="2"></textarea>
+          </label>
+          <div class="row-actions">
+            <button id="save-safety-btn" type="button" class="btn primary">Save Safety &amp; Timing</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <img src="assets/icons/icon-bolt.png" alt="" />
+            <h2>Backup &amp; Restore</h2>
+          </div>
+          <div class="row-actions">
+            <button id="export-btn" type="button" class="btn">Export JSON</button>
+            <button id="import-btn" type="button" class="btn primary">Import JSON</button>
+          </div>
+          <textarea
+            id="backup-json"
+            rows="4"
+            placeholder="Exported configuration JSON appears here, or paste a backup JSON to restore."
+          ></textarea>
+        </section>
+
+        <section class="card full-span">
+          <div class="card-head space-between">
+            <div class="head-left">
+              <img src="assets/icons/icon-log.png" alt="" />
+              <h2>Confirmation Audit Ledger</h2>
+            </div>
+            <div class="row-actions">
+              <select id="audit-filter">
+                <option value="all">All outcomes</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="blocked_safety">Blocked by Safety Guard</option>
+                <option value="dry_run">Dry-Run</option>
+                <option value="circuit_tripped">Circuit Tripped</option>
+                <option value="click_failed">Click Failed</option>
+              </select>
+              <button id="clear-audit-btn" type="button" class="btn danger">Clear Log</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Outcome</th>
+                  <th>Button</th>
+                  <th>Rule</th>
+                  <th>Thread</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script src="options.js"></script>
+  </body>
+</html>

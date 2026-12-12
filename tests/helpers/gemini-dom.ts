@@ -1,0 +1,96 @@
+export function setElementRect(
+  el: Element,
+  rect: Partial<DOMRect> = { width: 96, height: 36, left: 40, top: 40, right: 136, bottom: 76 },
+): void {
+  const full: DOMRect = {
+    x: rect.left ?? 40,
+    y: rect.top ?? 40,
+    left: rect.left ?? 40,
+    top: rect.top ?? 40,
+    width: rect.width ?? 96,
+    height: rect.height ?? 36,
+    right: rect.right ?? (rect.left ?? 40) + (rect.width ?? 96),
+    bottom: rect.bottom ?? (rect.top ?? 40) + (rect.height ?? 36),
+    toJSON: () => ({}),
+  };
+  Object.defineProperty(el, 'getBoundingClientRect', {
+    configurable: true,
+    value: () => full,
+  });
+}
+
+export function createGeminiShell(url = 'https://gemini.google.com/app/2d1fa03f3ac8dfdf'): HTMLElement {
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: new URL(url),
+  });
+
+  document.body.innerHTML = `
+    <chat-app data-test-id="chat-app">
+      <bard-sidenav-container>
+        <bard-sidenav><nav><button type="button">Allow</button></nav></bard-sidenav>
+        <bard-sidenav-content>
+          <chat-window>
+            <infinite-scroller id="chat-history"></infinite-scroller>
+            <input-container>
+              <rich-textarea contenteditable="true"><button type="button">Allow</button></rich-textarea>
+            </input-container>
+          </chat-window>
+        </bard-sidenav-content>
+      </bard-sidenav-container>
+    </chat-app>
+  `;
+
+  for (const btn of document.querySelectorAll('button')) {
+    setElementRect(btn);
+  }
+
+  return document.getElementById('chat-history')!;
+}
+
+export function createMaterialButton(label: string, extraClasses: string[] = []): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = ['mdc-button', 'mat-mdc-button-base', ...extraClasses].join(' ');
+  const span = document.createElement('span');
+  span.className = 'mdc-button__label';
+  span.textContent = label;
+  btn.appendChild(span);
+  setElementRect(btn);
+  return btn;
+}
+
+export function createPermissionDialog(opts: {
+  title?: string;
+  body?: string;
+  allowLabel?: string;
+  denyLabel?: string;
+  useCdkOverlay?: boolean;
+}): { container: HTMLElement; allowBtn: HTMLButtonElement; denyBtn: HTMLButtonElement } {
+  const container = document.createElement('div');
+  if (opts.useCdkOverlay) {
+    container.className = 'cdk-overlay-pane';
+    const matDialog = document.createElement('mat-dialog-container');
+    matDialog.setAttribute('role', 'dialog');
+    container.appendChild(matDialog);
+  } else {
+    container.setAttribute('role', 'dialog');
+    container.className = 'tool-permission-card';
+  }
+
+  const targetParent = container.querySelector('mat-dialog-container') ?? container;
+  const heading = document.createElement('h3');
+  heading.textContent = opts.title ?? 'Workspace Action Confirmation';
+  const desc = document.createElement('p');
+  desc.textContent = opts.body ?? 'Allow Gemini to read your calendar events for today?';
+
+  const actions = document.createElement('div');
+  actions.className = 'action-row';
+  const denyBtn = createMaterialButton(opts.denyLabel ?? "Don't allow");
+  const allowBtn = createMaterialButton(opts.allowLabel ?? 'Allow');
+  actions.append(denyBtn, allowBtn);
+
+  targetParent.append(heading, desc, actions);
+  setElementRect(container, { width: 420, height: 180 });
+  return { container, allowBtn, denyBtn };
+}
