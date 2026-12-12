@@ -72,7 +72,7 @@ describe('integration/gemini-workflow', () => {
     const dangerDialog = createPermissionDialog({
       title: 'Delete Drafts',
       body: 'Confirm to permanently delete all workspace drafts?',
-      allowLabel: 'Confirm',
+      allowLabel: 'Allow',
     });
     const dangerClickSpy = vi.fn();
     dangerDialog.allowBtn.addEventListener('click', dangerClickSpy);

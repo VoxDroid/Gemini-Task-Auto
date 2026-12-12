@@ -2,7 +2,7 @@ import type { AuditEntry, AuditOutcome, ConfirmRule, ExtensionConfig, MatchMode 
 
 export const CONFIG_STORAGE_KEY = 'gtaConfig';
 export const AUDIT_STORAGE_KEY = 'gtaAuditLog';
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 export const MAX_AUDIT_ENTRIES = 200;
 export const MAX_REGEX_LENGTH = 120;
 
@@ -37,51 +37,6 @@ export const DEFAULT_RULES: readonly ConfirmRule[] = [
     mode: 'exact',
     pattern: 'Allow',
     requireContext: false,
-    builtIn: true,
-  },
-  {
-    id: 'rule-allow-once',
-    name: 'Allow Once',
-    enabled: true,
-    mode: 'exact',
-    pattern: 'Allow once',
-    requireContext: false,
-    builtIn: true,
-  },
-  {
-    id: 'rule-allow-always',
-    name: 'Allow Always',
-    enabled: true,
-    mode: 'exact',
-    pattern: 'Allow always',
-    requireContext: false,
-    builtIn: true,
-  },
-  {
-    id: 'rule-confirm',
-    name: 'Confirm Action',
-    enabled: true,
-    mode: 'exact',
-    pattern: 'Confirm',
-    requireContext: true,
-    builtIn: true,
-  },
-  {
-    id: 'rule-approve',
-    name: 'Approve Action',
-    enabled: false,
-    mode: 'exact',
-    pattern: 'Approve',
-    requireContext: true,
-    builtIn: true,
-  },
-  {
-    id: 'rule-continue',
-    name: 'Continue Prompt',
-    enabled: false,
-    mode: 'exact',
-    pattern: 'Continue',
-    requireContext: true,
     builtIn: true,
   },
 ];

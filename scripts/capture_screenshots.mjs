@@ -34,7 +34,7 @@ const MOCK_CHROME_SCRIPT = `
 <script>
 (() => {
   const sampleConfig = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     enabled: true,
     dryRun: false,
     strictContext: false,
@@ -47,22 +47,18 @@ const MOCK_CHROME_SCRIPT = `
     burstLimit: 30,
     burstWindowMs: 10000,
     snoozeUntil: null,
-    safetyGuardEnabled: true,
+    safetyGuardEnabled: false,
     dangerKeywords: ['delete', 'permanently', 'remove all', 'revoke', 'purchase', 'payment', 'billing', 'sign out', 'clear all', 'overwrite'],
     rules: [
       { id: 'rule-gemini-card-primary', name: 'Gemini Confirmation Card', enabled: true, mode: 'selector', pattern: '[data-test-id="confirmation-action-card"] button[data-test-id^="confirmation-primary-button"]', requireContext: false, builtIn: true },
-      { id: 'rule-allow', name: 'Allow Action', enabled: true, mode: 'exact', pattern: 'Allow', requireContext: false, builtIn: true },
-      { id: 'rule-allow-once', name: 'Allow Once', enabled: true, mode: 'exact', pattern: 'Allow once', requireContext: false, builtIn: true },
-      { id: 'rule-allow-always', name: 'Allow Always', enabled: true, mode: 'exact', pattern: 'Allow always', requireContext: false, builtIn: true },
-      { id: 'rule-confirm', name: 'Confirm Action', enabled: true, mode: 'exact', pattern: 'Confirm', requireContext: true, builtIn: true },
-      { id: 'rule-custom-ci', name: 'Workspace Tool Step', enabled: true, mode: 'exact', pattern: 'Run step', requireContext: true, builtIn: false }
+      { id: 'rule-allow', name: 'Allow Action', enabled: true, mode: 'exact', pattern: 'Allow', requireContext: false, builtIn: true }
     ]
   };
   const now = new Date('2026-12-12T20:30:15+08:00').getTime();
   const sampleAudit = [
     { id: 'a1', timestamp: now - 12000, threadId: '2d1fa03f3ac8dfdf', url: 'https://gemini.google.com/app/2d1fa03f3ac8dfdf', ruleId: 'rule-gemini-card-primary', ruleName: 'Gemini Confirmation Card', buttonText: 'Allow', outcome: 'confirmed', reason: 'Confirmed via rule "Gemini Confirmation Card".', contextSnippet: 'Run Command: gh pr checks 44 --watch' },
     { id: 'a2', timestamp: now - 48000, threadId: '2d1fa03f3ac8dfdf', url: 'https://gemini.google.com/app/2d1fa03f3ac8dfdf', ruleId: 'rule-gemini-card-primary', ruleName: 'Gemini Confirmation Card', buttonText: 'Allow', outcome: 'confirmed', reason: 'Confirmed via rule "Gemini Confirmation Card".', contextSnippet: 'Run Command: git pull --ff-only origin main' },
-    { id: 'a3', timestamp: now - 135000, threadId: '270be6f07bcddea6', url: 'https://gemini.google.com/app/270be6f07bcddea6', ruleId: 'rule-confirm', ruleName: 'Confirm Action', buttonText: 'Confirm', outcome: 'blocked_safety', reason: 'Held by Safety Guard (keyword: "permanently").', contextSnippet: 'Permanently remove archived workspace artifacts?' },
+    { id: 'a3', timestamp: now - 135000, threadId: '270be6f07bcddea6', url: 'https://gemini.google.com/app/270be6f07bcddea6', ruleId: 'rule-gemini-card-primary', ruleName: 'Gemini Confirmation Card', buttonText: 'Allow', outcome: 'confirmed', reason: 'Confirmed via rule "Gemini Confirmation Card".', contextSnippet: 'Run Command: git status --short' },
     { id: 'a4', timestamp: now - 240000, threadId: '270be6f07bcddea6', url: 'https://gemini.google.com/app/270be6f07bcddea6', ruleId: 'rule-allow', ruleName: 'Allow Action', buttonText: 'Allow', outcome: 'confirmed', reason: 'Confirmed via rule "Allow Action".', contextSnippet: 'Run Command: npm run test:coverage' }
   ];
   const sampleTabStatus = {
@@ -74,7 +70,7 @@ const MOCK_CHROME_SCRIPT = `
     snoozed: false,
     circuitTripped: false,
     sessionConfirmed: 18,
-    sessionBlocked: 1,
+    sessionBlocked: 0,
     lastEventAt: now - 12000
   };
   window.chrome = {

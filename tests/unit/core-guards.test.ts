@@ -416,6 +416,7 @@ describe('core/matcher', () => {
     // Negative self-text guard blocks "Don't allow" even with contains/regex rules
     const { container, allowBtn, denyBtn } = createPermissionDialog({});
     shell.appendChild(container);
+    expect(hasConfirmationContext(allowBtn)).toBe(true);
     const laxConfig = {
       ...config,
       rules: [

@@ -6,7 +6,7 @@ All notable changes to **Gemini-Task-Auto** are documented in this file.
 
 ### Added
 - **Manifest V3 Auto-Confirm Engine**: Event-driven `MutationObserver` paired with throttled scheduling and a `350ms` active-tab heartbeat across top-level documents, subframes (`all_frames: true`), and open `ShadowRoot` trees on `https://gemini.google.com/*`.
-- **Live-Verified Gemini Confirmation Targeting**: First-class built-in selector targeting `section[data-test-id="confirmation-action-card"] button[data-test-id^="confirmation-primary-button"]` alongside label-based rules (`Allow`, `Allow once`, `Allow always`, `Confirm`).
+- **Live-Verified Gemini Confirmation Targeting**: Built-in rules strictly scoped to verified Gemini confirmation controls: `section[data-test-id="confirmation-action-card"] button[data-test-id^="confirmation-primary-button"]` and exact `Allow` buttons.
 - **Hydration Retry & Burst Circuit Breaker**: `WeakMap`-tracked element retry (up to 3 attempts spaced `1200ms` apart if a button remains mounted before event listeners hydrate), full-card 32-bit FNV-1a fingerprinting, per-card cooldowns, and sliding-window burst circuit protection.
 - **Opt-In Safety Guard & Dry-Run Mode**: Configurable danger-keyword hold filter (`delete`, `permanently`, `remove all`, `revoke`, `purchase`, `payment`, `billing`, `sign out`, `clear all`, `overwrite`) and non-clicking visual preview mode.
 - **Conversation Scope & Timed Snooze**: Global all-chats mode, pinned conversation allowlist (`2d1fa03f3ac8dfdf`, etc.), `Alt+Shift+A` toggle shortcut, and `5m` / `15m` alarm-backed snooze timers.

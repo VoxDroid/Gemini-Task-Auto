@@ -53,7 +53,7 @@ When running multi-step workspace actions or shell workflows on `https://gemini.
 ## Features
 
 - **Instant On/Off Master Switch & Shortcut**: Toggle auto-confirmation in one click from the toolbar popup, the in-page floating HUD capsule, or via `Alt+Shift+A`.
-- **Live-Verified Gemini Card Targeting**: Directly targets `section[data-test-id="confirmation-action-card"] button[data-test-id^="confirmation-primary-button"]` alongside exact label rules (`Allow`, `Allow once`, `Allow always`, `Confirm`) across light DOM, open Shadow DOMs, and subframes (`all_frames: true`).
+- **Live-Verified Gemini Card Targeting**: Directly targets `section[data-test-id="confirmation-action-card"] button[data-test-id^="confirmation-primary-button"]` and exact `Allow` buttons across light DOM, open Shadow DOMs, and subframes (`all_frames: true`).
 - **Zero-Starvation Observer + 350ms Heartbeat**: Uses leading-window throttled `MutationObserver` scheduling backed by a lightweight `350ms` active-tab heartbeat so continuous streaming mutations never starve button detection.
 - **Automatic Hydration Retry**: Retries up to 3 times (`1200ms` apart) if a newly mounted `Allow` button has not finished binding its click handler on first pass, while ignoring historical disabled (`disabled=""`, `aria-disabled="true"`) cards.
 - **Icon-Clean & Negative-Safe Matching**: Strips `<mat-icon>` and SVG ligature text before reading button labels and normalizes curly apostrophes (`Don’t allow`) so deny/cancel buttons are never triggered.

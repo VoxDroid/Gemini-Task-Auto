@@ -114,7 +114,7 @@ flowchart TD
 
 - Configuration is stored under `gtaConfig` in `chrome.storage.sync` and mirrored to `chrome.storage.local` for offline/fallback resilience.
 - The audit ledger is stored under `gtaAuditLog` in `chrome.storage.local` (ring-buffered to `200` entries so it never exhausts `chrome.storage.sync` quotas).
-- `sanitizeConfig()` enforces strict schema validation (`CURRENT_SCHEMA_VERSION = 3`), stripping unknown or prototype-pollution keys, clamping numeric ranges, and automatically migrating legacy `v1`/`v2` payloads to `v3` built-in rules while preserving user-created custom rules and pinned thread lists.
+- `sanitizeConfig()` enforces strict schema validation (`CURRENT_SCHEMA_VERSION = 4`), stripping unknown or prototype-pollution keys, clamping numeric ranges, and automatically migrating legacy payloads to the live-verified built-in Gemini rules while preserving user-created custom rules and pinned thread lists.
 
 ---
 
