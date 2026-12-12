@@ -1,8 +1,9 @@
 """Headless Blender 5.1 flat 2D icon generator for Gemini-Task-Auto.
 
-Builds crisp, multi-layered 2D vector-grade geometry on stacked Z planes and
-renders them through a top-down orthographic camera with pure flat Emission
-shaders (Standard view transform, RGBA transparency, zero 3D shading).
+Models crisp Swiss/Braun industrial flat 2D icons on stacked Z-planes and renders
+through a top-down orthographic camera with pure flat Emission shaders.
+Palette: Carbon Ink (#141413), Archival Bone (#F3F1EA), Signal Orange (#E04826),
+Technical Forest (#1F6F4A), Warm Graphite (#57534E).
 """
 
 from __future__ import annotations
@@ -105,19 +106,17 @@ def make_flat_material(name: str, hex_color: str) -> bpy.types.Material:
 
 def build_palette() -> dict[str, bpy.types.Material]:
     return {
-        "obsidian": make_flat_material("ObsidianBg", "#0D1117"),
-        "card": make_flat_material("CardFill", "#151B24"),
-        "border": make_flat_material("SlateBorder", "#263040"),
-        "track_off": make_flat_material("TrackOff", "#283242"),
-        "muted": make_flat_material("MutedSlate", "#64748B"),
-        "silver": make_flat_material("LightSlate", "#94A3B8"),
-        "slate_hi": make_flat_material("SlateHighlight", "#CBD5E1"),
-        "white": make_flat_material("PureWhite", "#F8FAFC"),
-        "emerald": make_flat_material("SignalEmerald", "#10B981"),
-        "emerald_bright": make_flat_material("BrightEmerald", "#34D399"),
-        "emerald_deep": make_flat_material("DeepEmerald", "#073B2A"),
-        "amber": make_flat_material("SignalAmber", "#F59E0B"),
-        "amber_deep": make_flat_material("DeepAmber", "#4A2906"),
+        "ink": make_flat_material("CarbonInk", "#141413"),
+        "charcoal": make_flat_material("MatteCharcoal", "#2A2927"),
+        "graphite": make_flat_material("WarmGraphite", "#6E6A63"),
+        "stone": make_flat_material("WarmStone", "#D6D1C4"),
+        "bone": make_flat_material("ArchivalBone", "#F4F2EC"),
+        "orange": make_flat_material("SignalOrange", "#E04826"),
+        "orange_deep": make_flat_material("DeepVermilion", "#5A1B0D"),
+        "forest": make_flat_material("TechnicalForest", "#1F7A4C"),
+        "forest_deep": make_flat_material("DeepForest", "#123C27"),
+        "ochre": make_flat_material("SignalOchre", "#C97A16"),
+        "ochre_deep": make_flat_material("DeepOchre", "#4A2E07"),
     }
 
 
@@ -155,7 +154,7 @@ def rounded_rect_points(
     width: float,
     height: float,
     radius: float,
-    arc_steps: int = 20,
+    arc_steps: int = 16,
 ) -> list[tuple[float, float]]:
     hw = width / 2.0
     hh = height / 2.0
@@ -175,9 +174,7 @@ def rounded_rect_points(
     ]
     pts: list[tuple[float, float]] = []
     for ox, oy, start_angle in corners:
-        for i in range(arc_steps + 1):
-            if i == arc_steps:
-                continue
+        for i in range(arc_steps):
             a = start_angle + (math.pi / 2.0) * (i / arc_steps)
             pts.append((ox + math.cos(a) * r, oy + math.sin(a) * r))
     return pts
@@ -214,7 +211,7 @@ def add_loop_ring(
     return link_2d_bmesh(col, name, bm, mat)
 
 
-def add_rounded_rect(
+def add_rect(
     col: bpy.types.Collection,
     name: str,
     cx: float,
@@ -224,13 +221,11 @@ def add_rounded_rect(
     radius: float,
     z: float,
     mat: bpy.types.Material,
-    arc_steps: int = 24,
 ) -> bpy.types.Object:
-    pts = rounded_rect_points(cx, cy, width, height, radius, arc_steps)
-    return add_polygon(col, name, pts, z, mat)
+    return add_polygon(col, name, rounded_rect_points(cx, cy, width, height, radius), z, mat)
 
 
-def add_rounded_rect_stroke(
+def add_rect_stroke(
     col: bpy.types.Collection,
     name: str,
     cx: float,
@@ -241,16 +236,14 @@ def add_rounded_rect_stroke(
     thickness: float,
     z: float,
     mat: bpy.types.Material,
-    arc_steps: int = 24,
 ) -> bpy.types.Object:
-    outer = rounded_rect_points(cx, cy, width, height, radius, arc_steps)
+    outer = rounded_rect_points(cx, cy, width, height, radius)
     inner = rounded_rect_points(
         cx,
         cy,
         max(0.01, width - 2.0 * thickness),
         max(0.01, height - 2.0 * thickness),
         max(0.0, radius - thickness),
-        arc_steps,
     )
     return add_loop_ring(col, name, outer, inner, z, mat)
 
@@ -303,69 +296,68 @@ def add_annulus(
     return add_loop_ring(col, name, outer, inner, z, mat)
 
 
-def add_capsule(
+def add_bar(
     col: bpy.types.Collection,
     name: str,
     x1: float,
     y1: float,
     x2: float,
     y2: float,
-    radius: float,
+    half_w: float,
     z: float,
     mat: bpy.types.Material,
-    cap_steps: int = 24,
 ) -> bpy.types.Object:
     dx = x2 - x1
     dy = y2 - y1
     length = math.hypot(dx, dy)
     if length < 1e-6:
-        return add_disk(col, name, x1, y1, radius, z, mat)
-    angle = math.atan2(dy, dx)
-    pts: list[tuple[float, float]] = []
-    # Cap around (x2, y2) from angle - pi/2 to angle + pi/2
-    for i in range(cap_steps + 1):
-        a = (angle - math.pi / 2.0) + math.pi * (i / cap_steps)
-        pts.append((x2 + math.cos(a) * radius, y2 + math.sin(a) * radius))
-    # Cap around (x1, y1) from angle + pi/2 to angle + 3*pi/2
-    for i in range(cap_steps + 1):
-        a = (angle + math.pi / 2.0) + math.pi * (i / cap_steps)
-        pts.append((x1 + math.cos(a) * radius, y1 + math.sin(a) * radius))
+        return add_rect(col, name, x1, y1, half_w * 2, half_w * 2, 0.0, z, mat)
+    nx = -dy / length * half_w
+    ny = dx / length * half_w
+    pts = [
+        (x1 + nx, y1 + ny),
+        (x2 + nx, y2 + ny),
+        (x2 - nx, y2 - ny),
+        (x1 - nx, y1 - ny),
+    ]
     return add_polygon(col, name, pts, z, mat)
 
 
-def add_checkmark(
+def add_sharp_check(
     col: bpy.types.Collection,
     prefix: str,
     cx: float,
     cy: float,
     scale: float,
-    stroke_r: float,
+    half_w: float,
     z: float,
     mat: bpy.types.Material,
 ) -> None:
-    p0 = (cx - 0.36 * scale, cy - 0.02 * scale)
-    p1 = (cx - 0.08 * scale, cy - 0.30 * scale)
+    p0 = (cx - 0.36 * scale, cy + 0.00 * scale)
+    p1 = (cx - 0.08 * scale, cy - 0.28 * scale)
     p2 = (cx + 0.40 * scale, cy + 0.26 * scale)
-    add_capsule(col, f"{prefix}_leg1", p0[0], p0[1], p1[0], p1[1], stroke_r, z, mat)
-    add_capsule(col, f"{prefix}_leg2", p1[0], p1[1], p2[0], p2[1], stroke_r, z + 0.001, mat)
+    add_bar(col, f"{prefix}_1", p0[0], p0[1], p1[0], p1[1], half_w, z, mat)
+    add_bar(col, f"{prefix}_2", p1[0], p1[1], p2[0], p2[1], half_w, z + 0.001, mat)
+    add_disk(col, f"{prefix}_j", p1[0], p1[1], half_w, z + 0.002, mat, segments=32)
 
 
 def build_master_app_icon(col: bpy.types.Collection, pal: dict[str, bpy.types.Material]) -> None:
-    # Flat 2D rounded-square squircle badge
-    add_rounded_rect(col, "BadgeBg", 0.0, 0.0, 1.84, 1.84, 0.44, 0.00, pal["obsidian"])
-    add_rounded_rect_stroke(col, "BadgeBorder", 0.0, 0.0, 1.84, 1.84, 0.44, 0.055, 0.01, pal["border"])
+    # Industrial square-chamfered matte carbon faceplate
+    add_rect(col, "TileBg", 0.0, 0.0, 1.84, 1.84, 0.22, 0.00, pal["ink"])
+    add_rect_stroke(col, "TileEdge", 0.0, 0.0, 1.84, 1.84, 0.22, 0.055, 0.01, pal["charcoal"])
 
-    # Central flat 2D emerald pill switch track
-    add_rounded_rect(col, "SwitchTrackGlow", 0.0, 0.0, 1.38, 0.80, 0.40, 0.015, pal["emerald_deep"])
-    add_rounded_rect(col, "SwitchTrack", 0.0, 0.0, 1.24, 0.66, 0.33, 0.02, pal["emerald"])
+    # Horizontal recessed slide-switch channel in International Signal Orange
+    add_rect(col, "SlideTrack", 0.0, -0.06, 1.32, 0.68, 0.10, 0.02, pal["orange"])
+    # Left etched detent notch ("|")
+    add_rect(col, "OnMark", -0.36, -0.06, 0.09, 0.28, 0.015, 0.03, pal["ink"])
 
-    # Left subtle "ON" vertical indicator bar on track
-    add_capsule(col, "TrackOnTick", -0.34, -0.11, -0.34, 0.11, 0.042, 0.03, pal["emerald_deep"])
+    # Snapped bone hardware slider block on right with sharp checkmark
+    add_rect(col, "SliderBlock", 0.28, -0.06, 0.56, 0.52, 0.06, 0.03, pal["bone"])
+    add_sharp_check(col, "Check", 0.28, -0.06, 0.44, 0.048, 0.04, pal["ink"])
 
-    # Right-snapped crisp white 2D circular knob + emerald checkmark inside
-    knob_x = 0.28
-    add_disk(col, "SwitchKnob", knob_x, 0.0, 0.255, 0.03, pal["white"])
-    add_checkmark(col, "KnobCheck", knob_x, 0.01, 0.34, 0.042, 0.04, pal["obsidian"])
+    # Top-left tiny technical index bar (Braun faceplate accent)
+    add_rect(col, "TopRuleLeft", -0.46, 0.56, 0.42, 0.075, 0.01, 0.02, pal["bone"])
+    add_disk(col, "TopDotRight", 0.56, 0.56, 0.085, 0.02, pal["forest"])
 
 
 def build_power_icon(
@@ -374,89 +366,91 @@ def build_power_icon(
     engaged: bool,
 ) -> None:
     if engaged:
-        add_rounded_rect(col, "Track", 0.0, 0.0, 1.66, 0.92, 0.46, 0.01, pal["emerald"])
-        add_disk(col, "Thumb", 0.37, 0.0, 0.35, 0.02, pal["white"])
-        add_checkmark(col, "Check", 0.37, 0.01, 0.42, 0.052, 0.03, pal["obsidian"])
+        add_rect(col, "Track", 0.0, 0.0, 1.72, 0.88, 0.12, 0.01, pal["orange"])
+        add_rect(col, "Detent", -0.46, 0.0, 0.10, 0.34, 0.01, 0.02, pal["ink"])
+        add_rect(col, "Slider", 0.36, 0.0, 0.72, 0.64, 0.06, 0.02, pal["bone"])
+        add_rect(col, "Rib1", 0.26, 0.0, 0.06, 0.34, 0.01, 0.03, pal["ink"])
+        add_rect(col, "Rib2", 0.46, 0.0, 0.06, 0.34, 0.01, 0.03, pal["ink"])
     else:
-        add_rounded_rect(col, "Track", 0.0, 0.0, 1.66, 0.92, 0.46, 0.01, pal["track_off"])
-        add_rounded_rect_stroke(col, "TrackStroke", 0.0, 0.0, 1.66, 0.92, 0.46, 0.07, 0.015, pal["muted"])
-        add_disk(col, "Thumb", -0.37, 0.0, 0.31, 0.02, pal["silver"])
+        add_rect(col, "Track", 0.0, 0.0, 1.72, 0.88, 0.12, 0.01, pal["charcoal"])
+        add_rect_stroke(col, "Border", 0.0, 0.0, 1.72, 0.88, 0.12, 0.07, 0.015, pal["graphite"])
+        add_rect(col, "Slider", -0.36, 0.0, 0.68, 0.60, 0.06, 0.02, pal["stone"])
+        add_rect(col, "Rib1", -0.46, 0.0, 0.06, 0.32, 0.01, 0.03, pal["charcoal"])
+        add_rect(col, "Rib2", -0.26, 0.0, 0.06, 0.32, 0.01, 0.03, pal["charcoal"])
 
 
 def build_bolt_icon(col: bpy.types.Collection, pal: dict[str, bpy.types.Material]) -> None:
-    add_disk(col, "BoltHalo", 0.0, 0.0, 0.84, 0.00, pal["emerald_deep"])
-    # Two clean convex triangles forming a sharp 2D geometric lightning bolt
-    upper_tri = [(0.14, 0.72), (-0.46, -0.04), (0.08, -0.04)]
-    lower_tri = [(-0.14, -0.72), (0.46, 0.04), (-0.08, 0.04)]
-    add_polygon(col, "BoltUpper", upper_tri, 0.02, pal["emerald_bright"])
-    add_polygon(col, "BoltLower", lower_tri, 0.025, pal["emerald_bright"])
+    add_rect(col, "BoltBox", 0.0, 0.0, 1.66, 1.66, 0.18, 0.00, pal["ink"])
+    upper_tri = [(0.16, 0.66), (-0.44, -0.04), (0.08, -0.04)]
+    lower_tri = [(-0.16, -0.66), (0.44, 0.04), (-0.08, 0.04)]
+    add_polygon(col, "BoltUpper", upper_tri, 0.02, pal["orange"])
+    add_polygon(col, "BoltLower", lower_tri, 0.025, pal["orange"])
 
 
 def build_shield_icon(col: bpy.types.Collection, pal: dict[str, bpy.types.Material]) -> None:
     outer = [
         (0.0, 0.82),
-        (0.68, 0.56),
-        (0.62, -0.04),
+        (0.68, 0.58),
+        (0.64, -0.04),
         (0.40, -0.52),
         (0.0, -0.84),
         (-0.40, -0.52),
-        (-0.62, -0.04),
-        (-0.68, 0.56),
+        (-0.64, -0.04),
+        (-0.68, 0.58),
     ]
-    inner = [(x * 0.80, y * 0.80) for x, y in outer]
-    add_polygon(col, "ShieldFill", outer, 0.01, pal["emerald_deep"])
-    add_loop_ring(col, "ShieldStroke", outer, inner, 0.02, pal["emerald"])
-    add_checkmark(col, "ShieldCheck", 0.0, 0.0, 0.62, 0.068, 0.03, pal["white"])
+    inner = [(x * 0.78, y * 0.78) for x, y in outer]
+    add_polygon(col, "ShieldFill", outer, 0.01, pal["ink"])
+    add_loop_ring(col, "ShieldStroke", outer, inner, 0.02, pal["orange"])
+    add_sharp_check(col, "ShieldCheck", 0.0, 0.0, 0.64, 0.068, 0.03, pal["bone"])
 
 
 def build_scope_icon(col: bpy.types.Collection, pal: dict[str, bpy.types.Material]) -> None:
-    add_annulus(col, "ScopeRing", 0.0, 0.0, 0.70, 0.56, 0.01, pal["slate_hi"])
-    add_capsule(col, "TickTop", 0.0, 0.42, 0.0, 0.84, 0.062, 0.02, pal["slate_hi"])
-    add_capsule(col, "TickBot", 0.0, -0.84, 0.0, -0.42, 0.062, 0.02, pal["slate_hi"])
-    add_capsule(col, "TickLeft", -0.84, 0.0, -0.42, 0.0, 0.062, 0.02, pal["slate_hi"])
-    add_capsule(col, "TickRight", 0.42, 0.0, 0.84, 0.0, 0.062, 0.02, pal["slate_hi"])
-    add_disk(col, "ScopeDot", 0.0, 0.0, 0.21, 0.03, pal["emerald"])
+    add_annulus(col, "ScopeRing", 0.0, 0.0, 0.68, 0.54, 0.01, pal["ink"])
+    add_rect(col, "TickTop", 0.0, 0.68, 0.13, 0.36, 0.0, 0.02, pal["ink"])
+    add_rect(col, "TickBot", 0.0, -0.68, 0.13, 0.36, 0.0, 0.02, pal["ink"])
+    add_rect(col, "TickLeft", -0.68, 0.0, 0.36, 0.13, 0.0, 0.02, pal["ink"])
+    add_rect(col, "TickRight", 0.68, 0.0, 0.36, 0.13, 0.0, 0.02, pal["ink"])
+    add_rect(col, "ScopeCenter", 0.0, 0.0, 0.32, 0.32, 0.04, 0.03, pal["orange"])
 
 
 def build_rules_brackets_icon(col: bpy.types.Collection, pal: dict[str, bpy.types.Material]) -> None:
-    # Crisp 2D corner rule brackets + active emerald center bar
-    r = 0.068
+    # Sharp 2D technical square brackets + vermilion active rule bar
+    t = 0.14
     for idx, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
-        cx, cy = sx * 0.68, sy * 0.68
-        add_capsule(col, f"BrkH{idx}", cx, cy, sx * 0.26, cy, r, 0.02, pal["slate_hi"])
-        add_capsule(col, f"BrkV{idx}", cx, cy, cx, sy * 0.26, r, 0.021, pal["slate_hi"])
-    add_capsule(col, "CenterRule", -0.30, 0.0, 0.30, 0.0, 0.09, 0.03, pal["emerald"])
+        add_rect(col, f"BrkH{idx}", sx * 0.50, sy * 0.68, 0.52, t, 0.0, 0.02, pal["ink"])
+        add_rect(col, f"BrkV{idx}", sx * 0.68, sy * 0.50, t, 0.52, 0.0, 0.021, pal["ink"])
+    add_rect(col, "CenterRule", 0.0, 0.0, 0.66, 0.18, 0.02, 0.03, pal["orange"])
 
 
 def build_log_icon(col: bpy.types.Collection, pal: dict[str, bpy.types.Material]) -> None:
     rows = [
-        (0.46, pal["emerald"], pal["slate_hi"], 0.68),
-        (0.0, pal["emerald"], pal["silver"], 0.50),
-        (-0.46, pal["amber"], pal["silver"], 0.62),
+        (0.48, pal["forest"], pal["ink"], 0.96),
+        (0.0, pal["orange"], pal["ink"], 0.72),
+        (-0.48, pal["graphite"], pal["graphite"], 0.88),
     ]
-    for idx, (y, dot_mat, bar_mat, end_x) in enumerate(rows):
-        add_disk(col, f"LogDot{idx}", -0.62, y, 0.135, 0.02, dot_mat)
-        add_capsule(col, f"LogBar{idx}", -0.28, y, end_x, y, 0.08, 0.02, bar_mat)
+    for idx, (y, dot_mat, bar_mat, width) in enumerate(rows):
+        add_rect(col, f"LogSq{idx}", -0.62, y, 0.24, 0.24, 0.03, 0.02, dot_mat)
+        add_rect(col, f"LogBar{idx}", -0.34 + width / 2.0, y, width, 0.16, 0.01, 0.02, bar_mat)
 
 
 def build_settings_icon(col: bpy.types.Collection, pal: dict[str, bpy.types.Material]) -> None:
-    # Two clean 2D horizontal fader sliders
+    # Braun-style square-block horizontal faders
     sliders = [
-        (0.36, 0.24),
-        (-0.36, -0.22),
+        (0.38, 0.26),
+        (-0.38, -0.24),
     ]
     for idx, (y, knob_x) in enumerate(sliders):
-        add_capsule(col, f"TrackBg{idx}", -0.74, y, 0.74, y, 0.075, 0.01, pal["track_off"])
-        add_capsule(col, f"TrackFill{idx}", -0.74, y, knob_x, y, 0.075, 0.015, pal["emerald"])
-        add_disk(col, f"KnobOuter{idx}", knob_x, y, 0.23, 0.025, pal["white"])
-        add_disk(col, f"KnobInner{idx}", knob_x, y, 0.095, 0.03, pal["obsidian"])
+        add_rect(col, f"TrackBg{idx}", 0.0, y, 1.56, 0.14, 0.02, 0.01, pal["graphite"])
+        fill_w = knob_x + 0.78
+        add_rect(col, f"TrackFill{idx}", -0.78 + fill_w / 2.0, y, fill_w, 0.14, 0.02, 0.015, pal["orange"])
+        add_rect(col, f"Knob{idx}", knob_x, y, 0.34, 0.46, 0.04, 0.025, pal["ink"])
+        add_rect(col, f"Notch{idx}", knob_x, y, 0.07, 0.26, 0.0, 0.03, pal["bone"])
 
 
 def build_pause_icon(col: bpy.types.Collection, pal: dict[str, bpy.types.Material]) -> None:
-    add_disk(col, "PauseHalo", 0.0, 0.0, 0.84, 0.00, pal["amber_deep"])
-    add_annulus(col, "PauseRing", 0.0, 0.0, 0.80, 0.66, 0.01, pal["amber"])
-    add_capsule(col, "PauseLeft", -0.21, -0.30, -0.21, 0.30, 0.088, 0.02, pal["amber"])
-    add_capsule(col, "PauseRight", 0.21, -0.30, 0.21, 0.30, 0.088, 0.02, pal["amber"])
+    add_rect(col, "PauseBox", 0.0, 0.0, 1.62, 1.62, 0.18, 0.00, pal["ochre"])
+    add_rect(col, "PauseLeft", -0.24, 0.0, 0.22, 0.78, 0.02, 0.02, pal["ink"])
+    add_rect(col, "PauseRight", 0.24, 0.0, 0.22, 0.78, 0.02, 0.02, pal["ink"])
 
 
 def build_lamp_icon(
@@ -464,13 +458,13 @@ def build_lamp_icon(
     pal: dict[str, bpy.types.Material],
     state: str,
 ) -> None:
-    halo_mat, core_mat = {
-        "armed": (pal["emerald_deep"], pal["emerald"]),
-        "idle": (pal["track_off"], pal["muted"]),
-        "blocked": (pal["amber_deep"], pal["amber"]),
+    ring_mat, core_mat = {
+        "armed": (pal["forest_deep"], pal["forest"]),
+        "idle": (pal["charcoal"], pal["graphite"]),
+        "blocked": (pal["orange_deep"], pal["orange"]),
     }[state]
-    add_disk(col, "LampHalo", 0.0, 0.0, 0.84, 0.01, halo_mat)
-    add_disk(col, "LampCore", 0.0, 0.0, 0.50, 0.02, core_mat)
+    add_rect(col, "LampOuter", 0.0, 0.0, 1.56, 1.56, 0.24, 0.01, ring_mat)
+    add_rect(col, "LampCore", 0.0, 0.0, 0.92, 0.92, 0.12, 0.02, core_mat)
 
 
 def render_png(scene: bpy.types.Scene, filepath: str, size: int) -> None:
@@ -491,14 +485,12 @@ def main() -> int:
     icon_col = bpy.data.collections.new("Flat2DIcons")
     scene.collection.children.link(icon_col)
 
-    # 1. Master flat 2D project icon across manifest & documentation sizes
     build_master_app_icon(icon_col, pal)
     for px in (256, 128, 48, 32, 16):
         render_png(scene, os.path.join(OUT_DIR, f"icon-{px}.png"), px)
 
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BLEND_DIR, "studio_icons.blend"))
 
-    # 2. In-app flat 2D UI icons at 128x128 RGBA
     jobs = [
         ("icon-power-on.png", lambda: build_power_icon(icon_col, pal, engaged=True)),
         ("icon-power-off.png", lambda: build_power_icon(icon_col, pal, engaged=False)),
@@ -519,7 +511,7 @@ def main() -> int:
         builder()
         render_png(scene, os.path.join(OUT_DIR, filename), 128)
 
-    print(f"Rendered {5 + len(jobs)} flat 2D icons into {OUT_DIR}")
+    print(f"Rendered {5 + len(jobs)} flat 2D industrial icons into {OUT_DIR}")
     return 0
 
 

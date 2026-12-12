@@ -103,18 +103,20 @@ function buildPopupShowcaseHtml() {
   const frameStyle = `
   <style>
     html {
-      background: radial-gradient(circle at 50% 18%, #132226 0%, #07090d 70%);
-      width: 100%;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
+      background-color: #232220;
+      background-image: radial-gradient(#353330 1px, transparent 1px);
+      background-size: 14px 14px;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
     }
     body {
-      margin: 0 auto;
-      border-radius: 16px;
-      border: 1px solid #243042;
-      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(16, 185, 129, 0.12);
+      margin: 0;
+      box-shadow: 10px 10px 0 #0a0a09;
       overflow: hidden;
     }
   </style>`;
@@ -164,7 +166,7 @@ function buildHudShowcaseHtml() {
       margin-bottom: 18px;
       font-family: "JetBrains Mono", "Consolas", monospace;
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+    .dot { width: 8px; height: 8px; border-radius: 2px; background: #e04826; }
     .card {
       max-width: 680px;
       background: #1b1c1d;
@@ -213,12 +215,12 @@ function buildHudShowcaseHtml() {
       font-weight: 600;
     }
     .g-btn.allow {
-      border-color: #10b981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
-      background: rgba(16, 185, 129, 0.14);
-      color: #a7f3d0;
+      border-color: #e04826;
+      box-shadow: 0 0 0 3px rgba(224, 72, 38, 0.28);
+      background: rgba(224, 72, 38, 0.16);
+      color: #ffd8ce;
     }
-    /* Simulated Shadow-DOM matched HUD preview in bottom-right */
+    /* Exact Shadow-DOM matched Swiss/Braun HUD preview in bottom-right */
     .hud-dock {
       position: fixed;
       right: 26px;
@@ -226,56 +228,70 @@ function buildHudShowcaseHtml() {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 8px;
+      gap: 6px;
+      font-family: "JetBrains Mono", "Cascadia Mono", "Consolas", monospace;
     }
     .gta-toast {
-      padding: 9px 13px;
-      border-radius: 10px;
-      background: #0d1117;
-      border: 1px solid #222d3d;
-      border-left: 3px solid #10b981;
-      color: #e2e8f0;
-      font-size: 12px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      max-width: 340px;
+      padding: 7px 11px;
+      border-radius: 2px;
+      background: #f3f1ea;
+      border: 1.5px solid #141413;
+      border-left: 4px solid #1f7a4c;
+      color: #141413;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.35;
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
     }
     .gta-pill {
       display: flex;
       align-items: center;
       gap: 9px;
-      height: 38px;
-      padding: 0 8px 0 12px;
-      border-radius: 999px;
-      background: #0d1117;
-      border: 1px solid #222d3d;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
-      color: #f1f5f9;
+      height: 34px;
+      padding: 0 7px 0 10px;
+      border-radius: 2px;
+      background: #141413;
+      border: 1.5px solid #353330;
+      border-left: 4px solid #e04826;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+      color: #f3f1ea;
     }
-    .gta-lamp { width: 15px; height: 15px; }
-    .gta-status { font-weight: 700; letter-spacing: 0.06em; font-size: 11px; color: #e2e8f0; }
-    .gta-count {
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.32);
-      font-family: "JetBrains Mono", "Consolas", monospace;
-      font-size: 11px;
+    .gta-lamp { width: 13px; height: 13px; object-fit: contain; }
+    .gta-status {
       font-weight: 700;
-      color: #34d399;
+      letter-spacing: 0.09em;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: #f3f1ea;
+    }
+    .gta-count {
+      min-width: 22px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: #e04826;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-align: center;
+      color: #faf9f5;
     }
     .gta-btn {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 25px;
-      padding: 0 10px;
-      border-radius: 999px;
-      border: 1px solid #2b374b;
-      background: #161d28;
-      color: #f1f5f9;
-      font-size: 11px;
-      font-weight: 600;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 2px;
+      border: 1px solid #f3f1ea;
+      background: #232220;
+      color: #f3f1ea;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
     }
-    .gta-btn img { width: 18px; height: 12px; object-fit: contain; }
+    .gta-btn img { width: 17px; height: 11px; object-fit: contain; }
   </style>
 </head>
 <body>
@@ -334,47 +350,69 @@ function buildIconsShowcaseHtml() {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>2D Icon System</title>
+  <title>2D Icon Specimen Sheet</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #090c10;
-      background-image: radial-gradient(700px 240px at 25% 0%, rgba(16, 185, 129, 0.10), transparent 70%);
-      color: #f1f5f9;
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      padding: 32px 36px;
+      background: #f3f1ea;
+      color: #141413;
+      font-family: "Helvetica Neue", "Inter", "Segoe UI", system-ui, sans-serif;
+      padding: 24px 28px;
       height: 100vh;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
+    .sheet {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border: 2px solid #141413;
+      background: #faf9f5;
+      box-shadow: 6px 6px 0 #141413;
+    }
     .head {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding: 14px 18px;
+      background: #141413;
+      background-image: radial-gradient(rgba(243, 241, 234, 0.14) 1px, transparent 1px);
+      background-size: 8px 8px;
+      color: #f3f1ea;
+      border-bottom: 2px solid #141413;
     }
-    .head h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-    .head p { font-size: 12.5px; color: #7c8ba1; margin-top: 2px; }
+    .head h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+    .head p {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 10.5px;
+      color: #b7b3a9;
+      margin-top: 3px;
+    }
     .tag {
       font-family: "JetBrains Mono", "Consolas", monospace;
-      font-size: 11px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6ee7b7;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      background: #e04826;
+      color: #faf9f5;
+      text-transform: uppercase;
     }
     .grid-layout {
+      flex: 1;
       display: grid;
-      grid-template-columns: 240px 1fr;
-      gap: 20px;
-      align-items: stretch;
+      grid-template-columns: 236px 1fr;
     }
     .hero-tile {
-      background: #10151d;
-      border: 1px solid #1e2736;
-      border-radius: 16px;
-      padding: 24px;
+      background: #ece9df;
+      border-right: 2px solid #141413;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -383,67 +421,125 @@ function buildIconsShowcaseHtml() {
       text-align: center;
     }
     .hero-tile img { width: 124px; height: 124px; }
-    .hero-tile strong { font-size: 14px; }
-    .hero-tile span { font-family: "JetBrains Mono", monospace; font-size: 11px; color: #7c8ba1; }
+    .hero-tile strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .hero-tile span {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 10.5px;
+      color: #5b5851;
+    }
     .sub-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
+      grid-template-rows: repeat(3, 1fr);
     }
     .tile {
-      background: #10151d;
-      border: 1px solid #1e2736;
-      border-radius: 12px;
-      padding: 14px 10px;
+      background: #faf9f5;
+      border-right: 1px solid #c6c1b5;
+      border-bottom: 1px solid #c6c1b5;
+      padding: 12px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 9px;
+      gap: 8px;
+      position: relative;
+    }
+    .tile:nth-child(4n) { border-right: none; }
+    .tile:nth-last-child(-n+4) { border-bottom: none; }
+    .tile-idx {
+      position: absolute;
+      top: 5px;
+      left: 7px;
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 9px;
+      font-weight: 700;
+      color: #8c877c;
     }
     .tile img { width: 38px; height: 38px; object-fit: contain; }
-    .tile span { font-size: 11px; font-weight: 600; color: #cbd5e1; }
+    .tile span.label {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #141413;
+    }
     .foot {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11px;
-      color: #7c8ba1;
+      padding: 9px 16px;
+      background: #e5e2d8;
+      border-top: 2px solid #141413;
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: #141413;
+    }
+    .swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sw {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sw i {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border: 1px solid #141413;
     }
   </style>
 </head>
 <body>
-  <div class="head">
-    <div>
-      <h1>Gemini-Task-Auto • Flat 2D Icon System</h1>
-      <p>Procedurally modeled in Python bmesh &amp; rendered via headless Blender 5.1 orthographic Cycles</p>
-    </div>
-    <span class="tag">ORTHO 2D • RGBA PNG</span>
-  </div>
-  <div class="grid-layout">
-    <div class="hero-tile">
-      <img src="/assets/icons/icon-256.png" alt="Master App Icon" />
+  <div class="sheet">
+    <div class="head">
       <div>
-        <strong>Master Project Mark</strong>
-        <br />
-        <span>16 / 32 / 48 / 128 / 256 px</span>
+        <h1>Gemini-Task-Auto // 2D Instrument Icon System</h1>
+        <p>Flat orthographic Blender 5.1 Cycles renders • Python bmesh procedural geometry</p>
+      </div>
+      <span class="tag">ORTHO 2D • 17 PNG</span>
+    </div>
+    <div class="grid-layout">
+      <div class="hero-tile">
+        <img src="/assets/icons/icon-256.png" alt="Master App Icon" />
+        <div>
+          <strong>Master Emblem</strong>
+          <span>16 / 32 / 48 / 128 / 256 px</span>
+        </div>
+      </div>
+      <div class="sub-grid">
+        ${tiles
+          .map(
+            ([file, label], idx) => `
+          <div class="tile">
+            <span class="tile-idx">${String(idx + 1).padStart(2, '0')}</span>
+            <img src="/assets/icons/${file}" alt="${label}" />
+            <span class="label">${label}</span>
+          </div>`,
+          )
+          .join('')}
       </div>
     </div>
-    <div class="sub-grid">
-      ${tiles
-        .map(
-          ([file, label]) => `
-        <div class="tile">
-          <img src="/assets/icons/${file}" alt="${label}" />
-          <span>${label}</span>
-        </div>`,
-        )
-        .join('')}
+    <div class="foot">
+      <span>SPEC: scripts/blender/render_icons.py</span>
+      <span class="swatches">
+        <span class="sw"><i style="background:#141413"></i>#141413</span>
+        <span class="sw"><i style="background:#f3f1ea"></i>#F3F1EA</span>
+        <span class="sw"><i style="background:#e04826"></i>#E04826</span>
+        <span class="sw"><i style="background:#1f7a4c"></i>#1F7A4C</span>
+        <span class="sw"><i style="background:#6e6a63"></i>#6E6A63</span>
+      </span>
     </div>
-  </div>
-  <div class="foot">
-    <span>scripts/blender/render_icons.py</span>
-    <span>Palette: #0D1117 • #10B981 • #F59E0B • #CBD5E1</span>
   </div>
 </body>
 </html>`;
@@ -499,8 +595,8 @@ const port = typeof address === 'object' && address ? address.port : 0;
 const tempProfile = mkdtempSync(join(tmpdir(), 'gta-shots-'));
 
 const jobs = [
-  { route: '/preview/popup', file: 'popup-armed.png', width: 450, height: 790 },
-  { route: '/preview/options', file: 'options-console.png', width: 1280, height: 1120 },
+  { route: '/preview/popup', file: 'popup-armed.png', width: 460, height: 700 },
+  { route: '/preview/options', file: 'options-console.png', width: 1280, height: 1380 },
   { route: '/preview/hud', file: 'inpage-hud.png', width: 980, height: 590 },
   { route: '/preview/icons', file: 'icon-showcase.png', width: 920, height: 480 },
 ];

@@ -3,200 +3,190 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Gemini-Task-Auto Console</title>
+    <title>Gemini-Task-Auto // Technical Console</title>
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
-    <div class="console-shell">
-      <aside class="sidebar">
-        <div class="sidebar-brand">
-          <img src="assets/icons/icon-128.png" alt="Gemini-Task-Auto" class="sidebar-logo" />
+    <div class="spec-layout">
+      <aside class="index-rail">
+        <div class="rail-header">
+          <img src="assets/icons/icon-128.png" alt="Gemini-Task-Auto" class="rail-mark" />
           <div>
+            <span class="rail-code">SPEC // MV3-V4</span>
             <h1>Gemini-Task-Auto</h1>
-            <p>Control Console • v1.0</p>
           </div>
         </div>
 
-        <div class="sidebar-stats">
-          <div class="mini-stat">
-            <span>Enabled Rules</span>
-            <strong id="stat-rules-count">0</strong>
+        <div class="rail-telemetry">
+          <div class="tel-block">
+            <span class="tel-label">RULES ACTIVE</span>
+            <strong id="stat-rules-count">0/0</strong>
           </div>
-          <div class="mini-stat">
-            <span>Pinned Threads</span>
+          <div class="tel-block">
+            <span class="tel-label">PINNED CHATS</span>
             <strong id="stat-pins-count">0</strong>
           </div>
-          <div class="mini-stat">
-            <span>Ledger Events</span>
+          <div class="tel-block">
+            <span class="tel-label">AUDIT TAPE</span>
             <strong id="stat-events-count">0</strong>
           </div>
         </div>
 
-        <nav class="sidebar-nav" aria-label="Console sections">
-          <a href="#sec-rules" class="nav-link">
-            <img src="assets/icons/icon-picker.png" alt="" />
-            <span>Confirmation Rules</span>
+        <nav class="rail-nav" aria-label="Console sections">
+          <a href="#sec-rules" class="rail-link">
+            <span class="idx">01</span>
+            <span>CONFIRMATION RULES</span>
           </a>
-          <a href="#sec-scope" class="nav-link">
-            <img src="assets/icons/icon-scope.png" alt="" />
-            <span>Conversation Scope</span>
+          <a href="#sec-scope" class="rail-link">
+            <span class="idx">02</span>
+            <span>CONVERSATION SCOPE</span>
           </a>
-          <a href="#sec-safety" class="nav-link">
-            <img src="assets/icons/icon-shield.png" alt="" />
-            <span>Safety &amp; Timing</span>
+          <a href="#sec-safety" class="rail-link">
+            <span class="idx">03</span>
+            <span>SAFETY &amp; TIMING</span>
           </a>
-          <a href="#sec-ledger" class="nav-link">
-            <img src="assets/icons/icon-log.png" alt="" />
-            <span>Audit Ledger</span>
+          <a href="#sec-ledger" class="rail-link">
+            <span class="idx">04</span>
+            <span>AUDIT LEDGER</span>
           </a>
-          <a href="#sec-backup" class="nav-link">
-            <img src="assets/icons/icon-settings.png" alt="" />
-            <span>Backup &amp; JSON</span>
+          <a href="#sec-backup" class="rail-link">
+            <span class="idx">05</span>
+            <span>JSON SNAPSHOT</span>
           </a>
         </nav>
 
-        <div class="sidebar-foot">
-          <span class="local-dot"></span>
-          <span>100% Local • Zero Telemetry</span>
+        <div class="rail-footer">
+          <span class="rail-dot"></span>
+          <span>LOCAL RUNTIME • ZERO NETWORK</span>
         </div>
       </aside>
 
-      <main class="workspace">
-        <header class="workspace-header">
+      <main class="sheet">
+        <header class="sheet-banner">
           <div>
-            <h2>Configuration &amp; Audit Console</h2>
-            <p>Manage matching rules, thread allowlists, safety thresholds, and local event history.</p>
+            <span class="sheet-kicker">INSTRUMENT CONFIGURATION SHEET</span>
+            <h2>Switchboard &amp; Event Ledger</h2>
           </div>
           <span id="save-banner" class="save-banner" role="status"></span>
         </header>
 
-        <section id="sec-rules" class="panel-card">
-          <div class="panel-head">
-            <div class="panel-title-group">
-              <img src="assets/icons/icon-picker.png" alt="" class="panel-icon" />
-              <div>
-                <h3>Confirmation Rules</h3>
-                <p>Evaluated in order against visible, interactive buttons inside Gemini.</p>
-              </div>
+        <section id="sec-rules" class="spec-section">
+          <div class="section-bar">
+            <div class="section-id">
+              <span class="sec-num">01</span>
+              <img src="assets/icons/icon-picker.png" alt="" class="sec-ico" />
+              <h3>Confirmation Rules</h3>
             </div>
+            <span class="sec-note">Evaluated top-to-bottom against live Gemini buttons</span>
           </div>
 
-          <div id="rules-list" class="rules-stack"></div>
+          <div id="rules-list" class="ledger-box"></div>
 
-          <form id="add-rule-form" class="composer-bar">
-            <input id="rule-name" type="text" placeholder="Rule title (e.g. Run Step)" required />
+          <form id="add-rule-form" class="entry-strip">
+            <input id="rule-name" type="text" placeholder="Rule title" required />
             <select id="rule-mode">
-              <option value="exact">Exact label</option>
-              <option value="contains">Contains text</option>
-              <option value="regex">Safe regex</option>
-              <option value="selector">CSS selector</option>
+              <option value="exact">EXACT</option>
+              <option value="contains">CONTAINS</option>
+              <option value="regex">REGEX</option>
+              <option value="selector">SELECTOR</option>
             </select>
-            <input id="rule-pattern" type="text" placeholder="Pattern or CSS selector" required />
-            <label class="switch-field" for="rule-context">
+            <input id="rule-pattern" type="text" placeholder="Text pattern or CSS selector" required />
+            <label class="inline-switch" for="rule-context">
               <span class="switch">
                 <input id="rule-context" type="checkbox" checked />
                 <span class="switch-track"><span class="switch-thumb"></span></span>
               </span>
-              <span>Dialog context</span>
+              <span>CONTEXT</span>
             </label>
-            <button type="submit" class="btn primary">Add Rule</button>
+            <button type="submit" class="btn primary">ADD RULE</button>
           </form>
         </section>
 
-        <section id="sec-scope" class="panel-card">
-          <div class="panel-head">
-            <div class="panel-title-group">
-              <img src="assets/icons/icon-scope.png" alt="" class="panel-icon" />
-              <div>
-                <h3>Conversation Scope</h3>
-                <p>Run across every Gemini thread or restrict automation to pinned conversation IDs.</p>
-              </div>
+        <section id="sec-scope" class="spec-section">
+          <div class="section-bar">
+            <div class="section-id">
+              <span class="sec-num">02</span>
+              <img src="assets/icons/icon-scope.png" alt="" class="sec-ico" />
+              <h3>Conversation Scope</h3>
             </div>
+            <span class="sec-note">Restrict execution globally or to pinned thread IDs</span>
           </div>
 
-          <div class="mode-grid">
-            <label class="mode-card">
+          <div class="plate-grid">
+            <label class="mode-plate">
               <input type="radio" name="scopeMode" value="all" />
-              <div class="mode-body">
-                <strong>All Gemini Chats</strong>
-                <span>Auto-confirm active prompts on any conversation under gemini.google.com.</span>
+              <div class="plate-copy">
+                <strong>ALL GEMINI CONVERSATIONS</strong>
+                <span>Monitor and auto-confirm prompts across every thread under gemini.google.com.</span>
               </div>
             </label>
-            <label class="mode-card">
+            <label class="mode-plate">
               <input type="radio" name="scopeMode" value="pinned" />
-              <div class="mode-body">
-                <strong>Pinned Threads Only</strong>
-                <span>Only auto-confirm inside explicitly allowlisted conversation IDs below.</span>
+              <div class="plate-copy">
+                <strong>PINNED THREADS ONLY</strong>
+                <span>Restrict auto-confirm strictly to the conversation IDs listed below.</span>
               </div>
             </label>
           </div>
 
-          <form id="add-thread-form" class="composer-bar">
+          <form id="add-thread-form" class="entry-strip">
             <input
               id="thread-input"
               type="text"
               placeholder="Paste thread ID (2d1fa03f3ac8dfdf) or full https://gemini.google.com/app/... URL"
               required
             />
-            <button type="submit" class="btn primary">Pin Conversation</button>
+            <button type="submit" class="btn primary">PIN THREAD</button>
           </form>
 
-          <ul id="pinned-threads-list" class="chip-list"></ul>
-          <p id="pinned-empty-hint" class="empty-hint">No pinned threads configured yet.</p>
+          <ul id="pinned-threads-list" class="tag-rack"></ul>
+          <p id="pinned-empty-hint" class="empty-note">No pinned threads configured.</p>
         </section>
 
-        <section id="sec-safety" class="panel-card">
-          <div class="panel-head">
-            <div class="panel-title-group">
-              <img src="assets/icons/icon-shield.png" alt="" class="panel-icon" />
-              <div>
-                <h3>Safety Guard &amp; Engine Timing</h3>
-                <p>Fine-tune settle latency, burst circuit-breaker thresholds, and blocked keywords.</p>
-              </div>
+        <section id="sec-safety" class="spec-section">
+          <div class="section-bar">
+            <div class="section-id">
+              <span class="sec-num">03</span>
+              <img src="assets/icons/icon-shield.png" alt="" class="sec-ico" />
+              <h3>Safety Guard &amp; Engine Timing</h3>
             </div>
+            <span class="sec-note">Latency, cooldowns, burst breaker, and keyword blocklist</span>
           </div>
 
-          <div class="param-grid">
-            <label class="param-box">
-              <span class="param-label">Confirm Settle Delay</span>
-              <div class="param-input-wrap">
+          <div class="dial-strip">
+            <label class="dial-cell">
+              <span class="dial-code">SETTLE DELAY (0-3000)</span>
+              <div class="dial-val">
                 <input id="delay-ms" type="number" min="0" max="3000" />
-                <span class="unit">ms</span>
+                <span>MS</span>
               </div>
-              <span class="param-hint">0 – 3000 ms</span>
             </label>
-
-            <label class="param-box">
-              <span class="param-label">Per-Card Cooldown</span>
-              <div class="param-input-wrap">
+            <label class="dial-cell">
+              <span class="dial-code">CARD COOLDOWN (200-30000)</span>
+              <div class="dial-val">
                 <input id="cooldown-ms" type="number" min="200" max="30000" />
-                <span class="unit">ms</span>
+                <span>MS</span>
               </div>
-              <span class="param-hint">200 – 30000 ms</span>
             </label>
-
-            <label class="param-box">
-              <span class="param-label">Burst Circuit Limit</span>
-              <div class="param-input-wrap">
+            <label class="dial-cell">
+              <span class="dial-code">BURST LIMIT (1-50)</span>
+              <div class="dial-val">
                 <input id="burst-limit" type="number" min="1" max="50" />
-                <span class="unit">clicks</span>
+                <span>OPS</span>
               </div>
-              <span class="param-hint">1 – 50 per window</span>
             </label>
-
-            <label class="param-box">
-              <span class="param-label">Burst Sliding Window</span>
-              <div class="param-input-wrap">
+            <label class="dial-cell">
+              <span class="dial-code">BURST WINDOW (1000-60000)</span>
+              <div class="dial-val">
                 <input id="burst-window-ms" type="number" min="1000" max="60000" />
-                <span class="unit">ms</span>
+                <span>MS</span>
               </div>
-              <span class="param-hint">1000 – 60000 ms</span>
             </label>
           </div>
 
-          <label class="setting-strip" for="strict-context-toggle">
+          <label class="strict-bar" for="strict-context-toggle">
             <div>
-              <strong>Strict Confirmation Context</strong>
+              <strong>STRICT CONFIRMATION CONTEXT</strong>
               <p>Require every text rule to sit inside a confirmation card or beside a negative sibling button.</p>
             </div>
             <span class="switch">
@@ -205,75 +195,71 @@
             </span>
           </label>
 
-          <label class="field-block" for="danger-keywords">
-            <span class="field-title">Blocked Danger Keywords (comma-separated, active when Safety Guard is enabled)</span>
+          <label class="mono-field" for="danger-keywords">
+            <span>DANGER KEYWORDS (COMMA SEPARATED — APPLIED WHEN SAFETY GUARD IS ON)</span>
             <textarea id="danger-keywords" rows="2"></textarea>
           </label>
 
-          <div class="panel-actions">
-            <button id="save-safety-btn" type="button" class="btn primary">Save Safety &amp; Timing</button>
+          <div class="section-actions">
+            <button id="save-safety-btn" type="button" class="btn primary">COMMIT PARAMETERS</button>
           </div>
         </section>
 
-        <section id="sec-ledger" class="panel-card">
-          <div class="panel-head split">
-            <div class="panel-title-group">
-              <img src="assets/icons/icon-log.png" alt="" class="panel-icon" />
-              <div>
-                <h3>Confirmation Audit Ledger</h3>
-                <p>Ring-buffered local record (up to 200 entries) of automated clicks and safety holds.</p>
-              </div>
+        <section id="sec-ledger" class="spec-section">
+          <div class="section-bar">
+            <div class="section-id">
+              <span class="sec-num">04</span>
+              <img src="assets/icons/icon-log.png" alt="" class="sec-ico" />
+              <h3>Audit Ledger</h3>
             </div>
-            <div class="toolbar-actions">
+            <div class="bar-tools">
               <select id="audit-filter">
-                <option value="all">All outcomes</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="blocked_safety">Held by Safety Guard</option>
-                <option value="dry_run">Dry-Run Preview</option>
-                <option value="circuit_tripped">Circuit Tripped</option>
-                <option value="click_failed">Click Failed</option>
+                <option value="all">ALL OUTCOMES</option>
+                <option value="confirmed">CONFIRMED</option>
+                <option value="blocked_safety">BLOCKED SAFETY</option>
+                <option value="dry_run">DRY RUN</option>
+                <option value="circuit_tripped">CIRCUIT TRIPPED</option>
+                <option value="click_failed">CLICK FAILED</option>
               </select>
-              <button id="clear-audit-btn" type="button" class="btn danger">Clear Ledger</button>
+              <button id="clear-audit-btn" type="button" class="btn danger">CLEAR LEDGER</button>
             </div>
           </div>
 
-          <div class="table-frame">
+          <div class="ledger-table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Outcome</th>
-                  <th>Button</th>
-                  <th>Matched Rule</th>
-                  <th>Thread</th>
-                  <th>Details</th>
+                  <th>TIME</th>
+                  <th>OUTCOME</th>
+                  <th>BUTTON</th>
+                  <th>RULE</th>
+                  <th>THREAD</th>
+                  <th>DETAILS</th>
                 </tr>
               </thead>
               <tbody id="audit-tbody"></tbody>
             </table>
-            <p id="audit-empty-hint" class="empty-table-msg">No matching confirmation events in the ledger.</p>
+            <p id="audit-empty-hint" class="empty-table">No matching events recorded in the ledger.</p>
           </div>
         </section>
 
-        <section id="sec-backup" class="panel-card">
-          <div class="panel-head split">
-            <div class="panel-title-group">
-              <img src="assets/icons/icon-settings.png" alt="" class="panel-icon" />
-              <div>
-                <h3>Backup &amp; Restore</h3>
-                <p>Export your current rules and thresholds as portable JSON or restore a validated snapshot.</p>
-              </div>
+        <section id="sec-backup" class="spec-section">
+          <div class="section-bar">
+            <div class="section-id">
+              <span class="sec-num">05</span>
+              <img src="assets/icons/icon-settings.png" alt="" class="sec-ico" />
+              <h3>JSON Snapshot</h3>
             </div>
-            <div class="toolbar-actions">
-              <button id="export-btn" type="button" class="btn">Export JSON</button>
-              <button id="import-btn" type="button" class="btn primary">Import &amp; Apply</button>
+            <div class="bar-tools">
+              <button id="export-btn" type="button" class="btn">EXPORT JSON</button>
+              <button id="import-btn" type="button" class="btn primary">IMPORT &amp; APPLY</button>
             </div>
           </div>
 
           <textarea
             id="backup-json"
-            rows="5"
-            placeholder="Click Export JSON to inspect your configuration snapshot, or paste a backup payload here to restore."
+            rows="4"
+            placeholder="Export current configuration snapshot or paste validated JSON to restore."
           ></textarea>
         </section>
       </main>

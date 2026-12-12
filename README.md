@@ -4,10 +4,10 @@
   <p><strong>Lightning-fast Manifest V3 browser extension that auto-confirms Gemini workspace &amp; command prompts.</strong></p>
   <p>
     <a href="https://github.com/VoxDroid/Gemini-Task-Auto/actions/workflows/ci.yml"><img src="https://github.com/VoxDroid/Gemini-Task-Auto/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <img src="https://img.shields.io/badge/coverage-100%25-10b981?style=flat" alt="100% Coverage" />
-    <img src="https://img.shields.io/badge/manifest-v3-0d1117?style=flat" alt="Manifest V3" />
-    <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat" alt="TypeScript Strict" />
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=flat" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/coverage-100%25-1f7a4c?style=flat" alt="100% Coverage" />
+    <img src="https://img.shields.io/badge/manifest-v3-141413?style=flat" alt="Manifest V3" />
+    <img src="https://img.shields.io/badge/TypeScript-strict-e04826?style=flat" alt="TypeScript Strict" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f7a4c?style=flat" alt="MIT License" /></a>
   </p>
   <p>
     <a href="#features">Features</a> •
@@ -124,7 +124,7 @@ Gemini-Task-Auto/
 │   ├── core/                          # Scanner, Matcher, Safety Guard, Rate Limiter, Engine
 │   ├── options/                       # Console UI controller
 │   ├── popup/                         # Popup deck controller
-│   └── shared/                        # Types, Schema v3 sanitizer, Scope parser, Storage, Bus
+│   └── shared/                        # Types, Schema v4 sanitizer, Scope parser, Storage, Bus
 └── tests/
     ├── unit/                          # Deterministic unit tests for every module
     ├── integration/                   # End-to-end Gemini workflow & PNG/bundle verifiers
