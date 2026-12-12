@@ -25,7 +25,7 @@ mkdir -p "${OUT_DIR}"
 xcrun safari-web-extension-converter "${SOURCE_DIR}" \
   --project-location "${OUT_DIR}" \
   --app-name "Gemini-Task-Auto" \
-  --bundle-identifier "dev.voxdroid.gemini-task-auto" \
+  --bundle-identifier "dev.voxdroid.Gemini-Task-Auto" \
   --macos-only \
   --no-open \
   --no-prompt \
