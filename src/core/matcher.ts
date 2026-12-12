@@ -4,6 +4,8 @@ import { isElementInteractive, isElementVisible, isExcludedRegion } from './dom-
 import { normalizeText } from './safety-guard';
 
 const EXPLICIT_DIALOG_ANCESTOR = [
+  '[data-test-id="confirmation-action-card"]',
+  '[data-test-id="confirmation-buttons-row"]',
   '[role="dialog"]',
   '[role="alertdialog"]',
   'mat-dialog-container',
@@ -23,20 +25,60 @@ const NEGATIVE_LABEL_RE =
 const NEGATIVE_SUBSTRING_RE =
   /\b(?:don'?t\s+allow|do\s+not\s+allow|disallow|never\s+allow|deny|decline|cancel|reject)\b/i;
 
+const CONTEXT_PHRASE_RE =
+  /\b(?:don'?t\s+allow|do\s+not\s+allow|review risks|flagged as potentially unsafe|run command)\b/i;
+
+const ICON_SKIP_SELECTOR =
+  'mat-icon, .material-icons, .material-symbols-outlined, .google-symbols, svg, [aria-hidden="true"]';
+
+export function normalizeLabelText(text: string): string {
+  return normalizeText(text.replace(/[\u2018\u2019\u02bc]/g, "'"));
+}
+
+function extractVisibleTextWithoutIcons(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return node.textContent as string;
+  }
+  if (!(node instanceof Element)) {
+    return '';
+  }
+  try {
+    if (node.matches(ICON_SKIP_SELECTOR)) {
+      return '';
+    }
+  } catch {
+    // Ignore exotic nodes with non-standard matches()
+  }
+  let out = '';
+  for (const child of node.childNodes) {
+    out += ` ${extractVisibleTextWithoutIcons(child)}`;
+  }
+  return out;
+}
+
 export function getElementLabel(el: HTMLElement): string {
   const mdcLabel = el.querySelector('.mdc-button__label');
   const raw =
     (mdcLabel?.textContent ?? '').trim() ||
-    (el.innerText || el.textContent || '').trim() ||
+    extractVisibleTextWithoutIcons(el).trim() ||
     (el.getAttribute('aria-label') || '').trim() ||
     (el.getAttribute('title') || '').trim();
-  return normalizeText(raw);
+  return normalizeLabelText(raw);
 }
 
 export function isNegativeLabel(label: string): boolean {
-  const clean = normalizeText(label);
+  const clean = normalizeLabelText(label);
   if (!clean) return false;
   return NEGATIVE_LABEL_RE.test(clean) || NEGATIVE_SUBSTRING_RE.test(clean);
+}
+
+function stepParentAcrossShadow(node: Element): Element | null {
+  if (node.parentElement) return node.parentElement;
+  const root = node.getRootNode();
+  if (typeof ShadowRoot === 'function' && root instanceof ShadowRoot) {
+    return root.host;
+  }
+  return null;
 }
 
 export function hasConfirmationContext(el: Element): boolean {
@@ -48,13 +90,13 @@ export function hasConfirmationContext(el: Element): boolean {
     return false;
   }
 
-  // Paired-decision heuristic: check up to 4 ancestor levels for a paired negative button
-  let scope: Element | null = el.parentElement;
+  let scope: Element | null = stepParentAcrossShadow(el);
   for (let depth = 0; scope && depth < 4; depth += 1) {
+    if (scope.tagName === 'BODY' || scope.tagName === 'HTML') break;
     const siblings = scope.querySelectorAll(
       'button, [role="button"], .mdc-button, .mat-mdc-button-base, gem-button',
     );
-    if (siblings.length >= 2 && siblings.length <= 8) {
+    if (siblings.length >= 2 && siblings.length <= 30) {
       for (const sib of siblings) {
         if (sib === el || !(sib instanceof HTMLElement)) continue;
         if (!isElementVisible(sib)) continue;
@@ -64,14 +106,18 @@ export function hasConfirmationContext(el: Element): boolean {
         }
       }
     }
-    scope = scope.parentElement;
+    const scopeText = normalizeLabelText(scope.textContent ?? '');
+    if (scopeText.length <= 2000 && CONTEXT_PHRASE_RE.test(scopeText)) {
+      return true;
+    }
+    scope = stepParentAcrossShadow(scope);
   }
 
   return false;
 }
 
 function matchesRule(el: HTMLElement, label: string, rule: ConfirmRule): boolean {
-  const normalizedPattern = normalizeText(rule.pattern);
+  const normalizedPattern = normalizeLabelText(rule.pattern);
   if (!normalizedPattern) return false;
 
   switch (rule.mode) {

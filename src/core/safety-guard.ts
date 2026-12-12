@@ -1,6 +1,8 @@
 import type { ExtensionConfig } from '../shared/types';
 
 const CONTAINER_SELECTORS = [
+  '[data-test-id="confirmation-action-card"]',
+  '[data-card-style="draftApproval"]',
   '[role="dialog"]',
   '[role="alertdialog"]',
   'mat-dialog-container',

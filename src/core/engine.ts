@@ -24,6 +24,8 @@ export interface EngineCallbacks {
   onStatusChange?: (snapshot: EngineSnapshot) => void;
 }
 
+export const HEARTBEAT_INTERVAL_MS = 350;
+
 function hashText(input: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < input.length; i += 1) {
@@ -39,6 +41,7 @@ export class AutoConfirmEngine {
   private rateLimiter = new ActionRateLimiter();
   private observer: MutationObserver | null = null;
   private scanTimer: ReturnType<typeof setTimeout> | null = null;
+  private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private running = false;
   private lastUrl: string;
   private sessionConfirmed = 0;
@@ -101,6 +104,13 @@ export class AutoConfirmEngine {
     window.addEventListener('popstate', this.popstateHandler);
     window.addEventListener('hashchange', this.popstateHandler);
 
+    this.heartbeatTimer = setInterval(() => {
+      this.checkUrlTransition();
+      if (this.config.enabled && !document.hidden) {
+        this.scanNow();
+      }
+    }, HEARTBEAT_INTERVAL_MS);
+
     this.emitStatus();
     this.scheduleScan();
   }
@@ -110,6 +120,10 @@ export class AutoConfirmEngine {
     if (this.scanTimer !== null) {
       clearTimeout(this.scanTimer);
       this.scanTimer = null;
+    }
+    if (this.heartbeatTimer !== null) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
     }
     if (this.observer) {
       this.observer.disconnect();
@@ -156,10 +170,7 @@ export class AutoConfirmEngine {
   }
 
   scheduleScan(): void {
-    if (!this.running) return;
-    if (this.scanTimer !== null) {
-      clearTimeout(this.scanTimer);
-    }
+    if (!this.running || this.scanTimer !== null) return;
     this.scanTimer = setTimeout(() => {
       this.scanTimer = null;
       this.scanNow();

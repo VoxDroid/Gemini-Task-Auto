@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AutoConfirmEngine } from '../../src/core/engine';
+import { AutoConfirmEngine, HEARTBEAT_INTERVAL_MS } from '../../src/core/engine';
 import { createDefaultConfig } from '../../src/shared/defaults';
 import { createGeminiShell, createPermissionDialog } from '../helpers/gemini-dom';
 
@@ -159,10 +159,16 @@ describe('core/engine', () => {
     // Already-handled element cooldown skips silently
     expect(engine.scanNow(5050)).toEqual([]);
 
-    // Repeated scheduleScan cancels previous timer
+    // Repeated scheduleScan throttles cleanly (does not reset pending timer) + heartbeat scans
     engine.scheduleScan();
     engine.scheduleScan();
     await vi.advanceTimersByTimeAsync(10);
+
+    // Heartbeat skips when document.hidden is true, runs when visible
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS + 10);
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS + 10);
 
     // Engine without callbacks handles empty context text safely
     shell.innerHTML = '';

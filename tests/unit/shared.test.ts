@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   AUDIT_STORAGE_KEY,
   CONFIG_STORAGE_KEY,
+  CURRENT_SCHEMA_VERSION,
   MAX_AUDIT_ENTRIES,
   clampInteger,
   createDefaultConfig,
@@ -55,6 +56,7 @@ describe('shared/defaults', () => {
     expect(fallback.rules.length).toBeGreaterThan(0);
 
     const dirty = sanitizeConfig({
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       enabled: false,
       dryRun: true,
       strictContext: false,
@@ -113,6 +115,7 @@ describe('shared/defaults', () => {
     expect(dirty.rules[0]?.requireContext).toBe(false);
 
     const badHud = sanitizeConfig({
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       hudPosition: { x: 'nan', y: 10 },
       dangerKeywords: 'invalid',
       rules: [{ id: 'r2', name: 'DefaultCtx', mode: 'exact', pattern: 'OK' }],
@@ -123,6 +126,46 @@ describe('shared/defaults', () => {
     const badHudY = sanitizeConfig({ hudPosition: { x: 10, y: NaN }, snoozeUntil: -10 });
     expect(badHudY.hudPosition).toBeNull();
     expect(badHudY.snoozeUntil).toBeNull();
+
+    // Schema v1 -> v2 migration resets legacy safety/strict defaults while keeping custom rules
+    const migrated = sanitizeConfig({
+      schemaVersion: 1,
+      enabled: false,
+      strictContext: true,
+      safetyGuardEnabled: true,
+      confirmDelayMs: 80,
+      cooldownMs: 1500,
+      burstLimit: 10,
+      rules: [
+        {
+          id: 'rule-allow',
+          name: 'Legacy BuiltIn',
+          enabled: false,
+          mode: 'exact',
+          pattern: 'Allow',
+          requireContext: true,
+          builtIn: true,
+        },
+        {
+          id: 'custom-user-rule',
+          name: 'Custom User Rule',
+          enabled: true,
+          mode: 'contains',
+          pattern: 'Proceed',
+          requireContext: false,
+          builtIn: false,
+        },
+      ],
+    });
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(migrated.enabled).toBe(false);
+    expect(migrated.strictContext).toBe(false);
+    expect(migrated.safetyGuardEnabled).toBe(false);
+    expect(migrated.confirmDelayMs).toBe(40);
+    expect(migrated.cooldownMs).toBe(300);
+    expect(migrated.burstLimit).toBe(30);
+    expect(migrated.rules.some((r) => r.id === 'custom-user-rule')).toBe(true);
+    expect(migrated.rules.find((r) => r.id === 'rule-allow')?.enabled).toBe(true);
   });
 
   it('sanitizes audit logs and enforces entry limit', () => {
@@ -270,7 +313,15 @@ describe('shared/storage & messaging', () => {
     });
 
     const imported = await importBackup(
-      JSON.stringify({ version: 1, exportedAt: 1, config: { enabled: true, confirmDelayMs: 120 } }),
+      JSON.stringify({
+        version: 1,
+        exportedAt: 1,
+        config: {
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+          enabled: true,
+          confirmDelayMs: 120,
+        },
+      }),
       mock.chrome.storage,
     );
     expect(imported.ok).toBe(true);

@@ -5,9 +5,14 @@ import {
   isElementInteractive,
   isElementVisible,
   isExcludedRegion,
+  resolveClickableTarget,
 } from '../../src/core/dom-scanner';
 import { getElementLabel, hasConfirmationContext, isNegativeLabel, matchCandidate } from '../../src/core/matcher';
-import { ActionRateLimiter } from '../../src/core/rate-limiter';
+import {
+  ActionRateLimiter,
+  ELEMENT_RETRY_DELAY_MS,
+  MAX_ELEMENT_ATTEMPTS,
+} from '../../src/core/rate-limiter';
 import { evaluateSafety, extractContextContainer } from '../../src/core/safety-guard';
 import { generateStableSelector } from '../../src/core/selector-generator';
 import { createDefaultConfig } from '../../src/shared/defaults';
@@ -129,7 +134,7 @@ describe('core/safety-guard', () => {
 describe('core/rate-limiter', () => {
   it('enforces element dedupe, fingerprint cooldown, burst circuit breaker, and reset', () => {
     const limiter = new ActionRateLimiter();
-    const opts = { cooldownMs: 1000, burstLimit: 2, burstWindowMs: 5000 };
+    const opts = { cooldownMs: 1000, burstLimit: 4, burstWindowMs: 20000 };
     const b1 = document.createElement('button');
     const b2 = document.createElement('button');
     const b3 = document.createElement('button');
@@ -142,27 +147,54 @@ describe('core/rate-limiter', () => {
       allowed: false,
       reason: 'already_handled_element',
     });
-    expect(limiter.checkAndReserve(b2, 'fp1', opts, 1500)).toEqual({
-      allowed: false,
-      reason: 'cooldown',
-    });
-    expect(limiter.checkAndReserve(b2, 'fp2', opts, 2200)).toEqual({
+    // Automatic hydration retry after ELEMENT_RETRY_DELAY_MS up to MAX_ELEMENT_ATTEMPTS
+    expect(
+      limiter.checkAndReserve(b1, 'fp1-retry', opts, 1000 + ELEMENT_RETRY_DELAY_MS + 10),
+    ).toEqual({
       allowed: true,
       reason: 'ok',
     });
-    expect(limiter.checkAndReserve(b3, 'fp3', opts, 2500)).toEqual({
+    expect(
+      limiter.checkAndReserve(b1, 'fp1-retry2', opts, 1000 + 2 * (ELEMENT_RETRY_DELAY_MS + 10)),
+    ).toEqual({
+      allowed: true,
+      reason: 'ok',
+    });
+    expect(
+      limiter.checkAndReserve(b1, 'fp1-retry3', opts, 1000 + 3 * (ELEMENT_RETRY_DELAY_MS + 10)),
+    ).toEqual({
+      allowed: false,
+      reason: 'max_attempts',
+    });
+    expect(MAX_ELEMENT_ATTEMPTS).toBe(3);
+
+    limiter.reset();
+    const burstOpts = { cooldownMs: 1000, burstLimit: 2, burstWindowMs: 5000 };
+    expect(limiter.checkAndReserve(b1, 'fp1', burstOpts, 1000)).toEqual({
+      allowed: true,
+      reason: 'ok',
+    });
+    expect(limiter.checkAndReserve(b2, 'fp1', burstOpts, 1500)).toEqual({
+      allowed: false,
+      reason: 'cooldown',
+    });
+    expect(limiter.checkAndReserve(b2, 'fp2', burstOpts, 2200)).toEqual({
+      allowed: true,
+      reason: 'ok',
+    });
+    expect(limiter.checkAndReserve(b3, 'fp3', burstOpts, 2500)).toEqual({
       allowed: false,
       reason: 'circuit_tripped',
     });
     expect(limiter.isTripped()).toBe(true);
-    expect(limiter.checkAndReserve(b3, 'fp4', opts, 9000)).toEqual({
+    expect(limiter.checkAndReserve(b3, 'fp4', burstOpts, 9000)).toEqual({
       allowed: false,
       reason: 'circuit_tripped',
     });
 
     limiter.reset();
     expect(limiter.isTripped()).toBe(false);
-    expect(limiter.checkAndReserve(b3, 'fp3', opts, 9500)).toEqual({
+    expect(limiter.checkAndReserve(b3, 'fp3', burstOpts, 9500)).toEqual({
       allowed: true,
       reason: 'ok',
     });
@@ -226,6 +258,13 @@ describe('core/dom-scanner', () => {
     roleBtn.setAttribute('disabled', '');
     expect(isElementInteractive(roleBtn)).toBe(false);
 
+    // Document without defaultView falls back to window cleanly in isElementVisible
+    const headlessDoc = document.implementation.createHTMLDocument('no-view');
+    const headlessBtn = headlessDoc.createElement('button');
+    setElementRect(headlessBtn);
+    headlessDoc.body.appendChild(headlessBtn);
+    expect(isElementVisible(headlessBtn)).toBe(true);
+
     const throwingEl = document.createElement('button');
     document.body.appendChild(throwingEl);
     Object.defineProperty(throwingEl, 'getBoundingClientRect', {
@@ -265,9 +304,54 @@ describe('core/dom-scanner', () => {
     customTarget.className = 'custom-approve';
     shell.appendChild(customTarget);
 
+    // Unwraps gem-button / custom wrappers (light DOM, shadowRoot, and fallback when disabled)
+    const gemLight = document.createElement('gem-button');
+    const innerLightBtn = createMaterialButton('Allow');
+    gemLight.appendChild(innerLightBtn);
+    setElementRect(gemLight);
+    shell.appendChild(gemLight);
+    expect(resolveClickableTarget(gemLight)).toBe(innerLightBtn);
+
+    const gemShadow = document.createElement('md-filled-button');
+    const gemShadowRoot = gemShadow.attachShadow({ mode: 'open' });
+    const innerShadowBtn = createMaterialButton('Allow');
+    gemShadowRoot.appendChild(innerShadowBtn);
+    setElementRect(gemShadow);
+    shell.appendChild(gemShadow);
+    expect(resolveClickableTarget(gemShadow)).toBe(innerShadowBtn);
+
+    const gemDisabled = document.createElement('gem-button');
+    const innerDisabled = createMaterialButton('Allow');
+    innerDisabled.disabled = true;
+    gemDisabled.appendChild(innerDisabled);
+    setElementRect(gemDisabled);
+    shell.appendChild(gemDisabled);
+    expect(resolveClickableTarget(gemDisabled)).toBe(gemDisabled);
+
+    // Accessible same-origin iframe & throwing cross-origin iframe
+    const sameFrame = document.createElement('iframe');
+    shell.appendChild(sameFrame);
+    const frameDoc = sameFrame.contentDocument!;
+    const frameBtn = frameDoc.createElement('button');
+    frameBtn.textContent = 'Allow';
+    setElementRect(frameBtn);
+    frameDoc.body.appendChild(frameBtn);
+
+    const crossFrame = document.createElement('iframe');
+    Object.defineProperty(crossFrame, 'contentDocument', {
+      configurable: true,
+      get: () => {
+        throw new Error('SecurityError');
+      },
+    });
+    shell.appendChild(crossFrame);
+
     const candidates = collectActionCandidates(document, ['.custom-approve']);
     expect(candidates).toContain(shadowBtn);
     expect(candidates).toContain(customTarget);
+    expect(candidates).toContain(innerLightBtn);
+    expect(candidates).toContain(innerShadowBtn);
+    expect(candidates).toContain(frameBtn);
 
     // Invalid custom selector falls back cleanly
     const fallbackCandidates = collectActionCandidates(document, ['[invalid=']);
@@ -295,10 +379,11 @@ describe('core/matcher', () => {
     const sideNavBtn = document.querySelector('bard-sidenav button') as HTMLElement;
     expect(matchCandidate(sideNavBtn, config)).toBeNull();
 
-    // Standalone Allow without confirmation context is rejected under strictContext
+    // Standalone Allow without confirmation context is rejected under strictContext: true
+    const strictConfig = { ...config, strictContext: true };
     const strayAllow = createMaterialButton('Allow');
     shell.appendChild(strayAllow);
-    expect(matchCandidate(strayAllow, config)).toBeNull();
+    expect(matchCandidate(strayAllow, strictConfig)).toBeNull();
 
     // Paired decision heuristic (sibling Cancel makes Allow contextual even without role="dialog")
     const inlineCard = document.createElement('div');
@@ -307,7 +392,26 @@ describe('core/matcher', () => {
     inlineCard.append(cancelBtn, inlineAllow);
     shell.appendChild(inlineCard);
     expect(hasConfirmationContext(inlineAllow)).toBe(true);
-    expect(matchCandidate(inlineAllow, config)?.rule.id).toBe('rule-allow');
+    expect(matchCandidate(inlineAllow, strictConfig)?.rule.id).toBe('rule-allow');
+
+    // Icon stripping + comment node + curly apostrophe normalization ("Don’t allow")
+    const iconAllow = document.createElement('button');
+    const matIcon = document.createElement('mat-icon');
+    matIcon.textContent = 'check_circle';
+    iconAllow.append(matIcon, document.createComment('ng'), document.createTextNode(' Allow '));
+    setElementRect(iconAllow);
+    shell.appendChild(iconAllow);
+    expect(getElementLabel(iconAllow)).toBe('Allow');
+    expect(isNegativeLabel('Don\u2019t allow')).toBe(true);
+
+    // ShadowRoot host boundary climb & explicit Run Command phrase context
+    const shadowCard = document.createElement('div');
+    shadowCard.textContent = 'Run Command';
+    const shadowRoot = shadowCard.attachShadow({ mode: 'open' });
+    const shadowAllow = createMaterialButton('Allow');
+    shadowRoot.appendChild(shadowAllow);
+    shell.appendChild(shadowCard);
+    expect(hasConfirmationContext(shadowAllow)).toBe(true);
 
     // Negative self-text guard blocks "Don't allow" even with contains/regex rules
     const { container, allowBtn, denyBtn } = createPermissionDialog({});
@@ -427,8 +531,10 @@ describe('core/matcher', () => {
     shell.appendChild(unmatchedBtn);
     expect(matchCandidate(unmatchedBtn, laxConfig)).toBeNull();
 
+    const isolatedCard = document.createElement('div');
     const ctxRequiredBtn = createMaterialButton('Allow');
-    shell.appendChild(ctxRequiredBtn);
+    isolatedCard.appendChild(ctxRequiredBtn);
+    document.body.appendChild(isolatedCard);
     expect(
       matchCandidate(ctxRequiredBtn, {
         strictContext: false,
@@ -452,8 +558,17 @@ describe('core/matcher', () => {
     setElementRect(hiddenCancel, { width: 0, height: 0 });
     const lonelyAllow = createMaterialButton('Allow');
     hiddenSibWrap.append(hiddenCancel, lonelyAllow);
-    shell.appendChild(hiddenSibWrap);
+    document.body.appendChild(hiddenSibWrap);
     expect(hasConfirmationContext(lonelyAllow)).toBe(false);
+
+    // Disconnected element hits stepParentAcrossShadow null return; null textContent scope handled
+    expect(hasConfirmationContext(document.createElement('button'))).toBe(false);
+    const nullScope = document.createElement('div');
+    Object.defineProperty(nullScope, 'textContent', { configurable: true, value: null });
+    const nullScopeBtn = createMaterialButton('Allow');
+    nullScope.appendChild(nullScopeBtn);
+    document.body.appendChild(nullScope);
+    expect(hasConfirmationContext(nullScopeBtn)).toBe(false);
 
     // Disabled / hidden / broken closest branch
     pickedBtn.disabled = true;
@@ -569,6 +684,9 @@ describe('core/selector-generator & click-dispatcher', () => {
 
     const throwBtn = createMaterialButton('Allow');
     document.body.appendChild(throwBtn);
+    throwBtn.focus = () => {
+      throw new Error('focus err');
+    };
     throwBtn.click = () => {
       throw new Error('click threw');
     };

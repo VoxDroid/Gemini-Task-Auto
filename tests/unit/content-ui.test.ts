@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskAutoHud } from '../../src/content/hud';
 import { bootstrapContent } from '../../src/content/index';
-import { ElementPicker } from '../../src/content/picker';
 import { CONFIG_STORAGE_KEY, createDefaultConfig } from '../../src/shared/defaults';
 import { createChromeMock } from '../helpers/chrome-mock';
-import { createGeminiShell, createMaterialButton, createPermissionDialog, setElementRect } from '../helpers/gemini-dom';
+import { createGeminiShell, createPermissionDialog, setElementRect } from '../helpers/gemini-dom';
 
 describe('content/hud', () => {
   beforeEach(() => {
@@ -21,13 +20,11 @@ describe('content/hud', () => {
     (globalThis as Record<string, unknown>).chrome = mock.chrome;
 
     const onToggle = vi.fn();
-    const onStartPicker = vi.fn();
     const onResetCircuit = vi.fn();
     const onSavePosition = vi.fn();
 
     const hud = new TaskAutoHud({
       onToggle,
-      onStartPicker,
       onResetCircuit,
       onSavePosition,
     });
@@ -71,9 +68,7 @@ describe('content/hud', () => {
     const btns = shadow.querySelectorAll('button');
     btns[0]?.click();
     btns[1]?.click();
-    btns[2]?.click();
     expect(onToggle).toHaveBeenCalledTimes(1);
-    expect(onStartPicker).toHaveBeenCalledTimes(1);
     expect(onResetCircuit).toHaveBeenCalledTimes(1);
 
     // Status variants
@@ -145,36 +140,25 @@ describe('content/hud', () => {
     expect(document.getElementById('gta-hud-host')).toBeNull();
   });
 
-  it('handles missing chrome.runtime.getURL gracefully', () => {
-    // Fresh HUD mounted hidden initially, plus pointerdown on a button inside pill does not drag
-    const hiddenHud = new TaskAutoHud({
-      onToggle: vi.fn(),
-      onStartPicker: vi.fn(),
-      onResetCircuit: vi.fn(),
-      onSavePosition: vi.fn(),
-    });
-    hiddenHud.mount(false, null);
-    const hiddenShadow = document.getElementById('gta-hud-host')!.shadowRoot!;
-    const hiddenBtn = hiddenShadow.querySelector('button')!;
-    const PointerEvt2 = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
-    hiddenBtn.dispatchEvent(new PointerEvt2('pointerdown', { bubbles: true }));
-    hiddenHud.unmount();
-
+  it('handles missing chrome.runtime.getURL gracefully and ignores drag on buttons', () => {
     (globalThis as Record<string, unknown>).chrome = undefined;
     const hud = new TaskAutoHud({
       onToggle: vi.fn(),
-      onStartPicker: vi.fn(),
       onResetCircuit: vi.fn(),
       onSavePosition: vi.fn(),
     });
-    hud.mount(true, null);
-    const img = document.getElementById('gta-hud-host')!.shadowRoot!.querySelector('img')!;
+    hud.mount(false, null);
+    const shadow = document.getElementById('gta-hud-host')!.shadowRoot!;
+    const img = shadow.querySelector('img')!;
     expect(img.getAttribute('src')).toBe('assets/icons/lamp-armed.png');
+    const btn = shadow.querySelector('button')!;
+    const PointerEvt = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
+    btn.dispatchEvent(new PointerEvt('pointerdown', { bubbles: true }));
     hud.unmount();
   });
 });
 
-describe('content/picker & content/index', () => {
+describe('content/index', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     document.body.innerHTML = '';
@@ -184,58 +168,7 @@ describe('content/picker & content/index', () => {
     vi.useRealTimers();
   });
 
-  it('highlights hovered targets, generates rule on click, and cancels on Escape', () => {
-    const onPicked = vi.fn();
-    const onCancel = vi.fn();
-    const picker = new ElementPicker({ onPicked, onCancel });
-
-    picker.cancel(); // no-op when inactive
-    picker.start();
-    picker.start(); // idempotent
-    expect(picker.isActive()).toBe(true);
-
-    const btn = createMaterialButton('Confirm Export');
-    btn.setAttribute('data-test-id', 'export-confirm');
-    document.body.appendChild(btn);
-
-    const hudDummy = document.createElement('div');
-    hudDummy.id = 'gta-hud-host';
-    document.body.appendChild(hudDummy);
-
-    // Hover over HUD is ignored, non-HTMLElement target ignored, non-Escape key ignored
-    hudDummy.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-    document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    // Hover over target highlights it
-    btn.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-    // Click on HUD is ignored
-    hudDummy.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    // Escape cancels
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(picker.isActive()).toBe(false);
-
-    // Start again and pick unlabeled span (falls back to 'Custom Target')
-    const plainPicker = new ElementPicker({ onPicked: vi.fn() });
-    plainPicker.start();
-    const unlabeled = document.createElement('span');
-    document.body.appendChild(unlabeled);
-    unlabeled.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    plainPicker.start();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-
-    // Start again and pick button
-    picker.start();
-    btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    expect(onPicked).toHaveBeenCalledTimes(1);
-    expect(onPicked.mock.calls[0]?.[0]).toMatchObject({
-      mode: 'selector',
-      pattern: 'button[data-test-id="export-confirm"]',
-      enabled: true,
-    });
-  });
-
-  it('bootstraps content script, reacts to storage changes and runtime commands, and disposes cleanly', async () => {
+  it('bootstraps content script in top frame, reacts to storage changes and runtime commands, and suppresses HUD in subframes', async () => {
     const mock = createChromeMock();
     (globalThis as Record<string, unknown>).chrome = mock.chrome;
     const shell = createGeminiShell('https://gemini.google.com/app/2d1fa03f3ac8dfdf');
@@ -258,15 +191,12 @@ describe('content/picker & content/index', () => {
     const dispatchMsg: MsgHandler = (msg, sender, respond) =>
       runtimeHandler ? runtimeHandler(msg, sender, respond) : false;
 
-    // Trigger HUD toggle & picker via HUD buttons
     const shadow = document.getElementById('gta-hud-host')!.shadowRoot!;
     const buttons = shadow.querySelectorAll('button');
     buttons[0]?.click(); // toggle
     await Promise.resolve();
     await Promise.resolve();
-    buttons[1]?.click(); // start picker
-    expect(handle.picker.isActive()).toBe(true);
-    buttons[2]?.click(); // reset circuit
+    buttons[1]?.click(); // reset circuit
 
     // Re-enable via storage.onChanged + unrelated area/key ignored
     mock.chrome.storage.onChanged.emit({ other: { oldValue: 1, newValue: 2 } }, 'local');
@@ -276,11 +206,7 @@ describe('content/picker & content/index', () => {
       'sync',
     );
 
-    // Exercise runtime messages
     const responses: unknown[] = [];
-    dispatchMsg({ type: 'CANCEL_PICKER' }, {}, (r) => responses.push(r));
-    dispatchMsg({ type: 'START_PICKER' }, {}, (r) => responses.push(r));
-    dispatchMsg({ type: 'CANCEL_PICKER' }, {}, (r) => responses.push(r));
     dispatchMsg({ type: 'RESET_CIRCUIT' }, {}, (r) => responses.push(r));
     dispatchMsg({ type: 'GET_TAB_STATUS' }, {}, (r) => responses.push(r));
     dispatchMsg({ type: 'UNKNOWN' }, {}, (r) => responses.push(r));
@@ -288,15 +214,7 @@ describe('content/picker & content/index', () => {
     const dialog = createPermissionDialog({ body: 'Allow read access?' });
     shell.appendChild(dialog.container);
     dispatchMsg({ type: 'TRIGGER_SCAN' }, {}, (r) => responses.push(r));
-    expect(responses.length).toBeGreaterThanOrEqual(6);
-
-    // Pick a custom element to trigger onPicked save
-    handle.picker.start();
-    const customBtn = createMaterialButton('Sync Now');
-    customBtn.setAttribute('data-test-id', 'sync-now');
-    shell.appendChild(customBtn);
-    customBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    await Promise.resolve();
+    expect(responses.length).toBeGreaterThanOrEqual(3);
 
     // Save position from HUD drag
     const host = document.getElementById('gta-hud-host')!;
@@ -308,6 +226,22 @@ describe('content/picker & content/index', () => {
 
     handle.dispose();
     expect(document.getElementById('gta-hud-host')).toBeNull();
+
+    // Subframe bootstrap omits HUD while running engine
+    const origTop = window.top;
+    Object.defineProperty(window, 'top', { configurable: true, value: {} });
+    const subHandle = await bootstrapContent();
+    expect(subHandle.hud).toBeNull();
+    expect(document.getElementById('gta-hud-host')).toBeNull();
+    mock.chrome.storage.onChanged.emit(
+      { [CONFIG_STORAGE_KEY]: { oldValue: {}, newValue: nextCfg } },
+      'sync',
+    );
+    const subDialog = createPermissionDialog({ body: 'Allow subframe action?' });
+    shell.appendChild(subDialog.container);
+    await vi.advanceTimersByTimeAsync(60);
+    subHandle.dispose();
+    Object.defineProperty(window, 'top', { configurable: true, value: origTop });
 
     // Auto-bootstrap on module import when chrome global is present
     vi.resetModules();

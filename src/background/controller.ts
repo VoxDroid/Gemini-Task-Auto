@@ -179,8 +179,6 @@ export class BackgroundController {
           const tracked = this.tabStatuses.get(targetTabId) ?? null;
           return { ok: true, data: tracked };
         }
-        case 'START_PICKER':
-        case 'CANCEL_PICKER':
         case 'RESET_CIRCUIT':
         case 'TRIGGER_SCAN': {
           const targetTabId = message.tabId ?? (await this.resolveActiveTabId());

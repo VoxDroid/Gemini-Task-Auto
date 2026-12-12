@@ -147,7 +147,7 @@ describe('background/controller & background/index', () => {
 
     // Forwarding to active tab
     mock.setTabMessageHandler(async () => ({ ok: true, data: { active: true } }));
-    expect(await mock.emitRuntimeMessage({ type: 'START_PICKER' })).toEqual({
+    expect(await mock.emitRuntimeMessage({ type: 'RESET_CIRCUIT' })).toEqual({
       ok: true,
       data: { active: true },
     });
@@ -204,7 +204,7 @@ describe('background/controller & background/index', () => {
       ok: false,
       error: 'No active tab available.',
     });
-    expect(await mock.emitRuntimeMessage({ type: 'START_PICKER' })).toEqual({
+    expect(await mock.emitRuntimeMessage({ type: 'RESET_CIRCUIT' })).toEqual({
       ok: false,
       error: 'No active tab available.',
     });
@@ -222,7 +222,7 @@ describe('background/controller & background/index', () => {
     mock.setTabMessageHandler(async () => {
       throw 'raw-error';
     });
-    expect(await mock.emitRuntimeMessage({ type: 'CANCEL_PICKER', tabId: 99 })).toEqual({
+    expect(await mock.emitRuntimeMessage({ type: 'TRIGGER_SCAN', tabId: 99 })).toEqual({
       ok: false,
       error: 'Background error.',
     });

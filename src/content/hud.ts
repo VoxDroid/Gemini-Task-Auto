@@ -3,7 +3,6 @@ import type { AuditEntry, HudPosition } from '../shared/types';
 
 export interface HudHandlers {
   onToggle: () => void;
-  onStartPicker: () => void;
   onResetCircuit: () => void;
   onSavePosition: (pos: HudPosition) => void;
 }
@@ -15,7 +14,6 @@ export class TaskAutoHud {
   private statusLabel: HTMLSpanElement | null = null;
   private countBadge: HTMLSpanElement | null = null;
   private toggleBtn: HTMLButtonElement | null = null;
-  private pickerBtn: HTMLButtonElement | null = null;
   private resetBtn: HTMLButtonElement | null = null;
   private toastEl: HTMLDivElement | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -172,17 +170,6 @@ export class TaskAutoHud {
     });
     this.toggleBtn = toggleBtn;
 
-    const pickerBtn = document.createElement('button');
-    pickerBtn.type = 'button';
-    pickerBtn.className = 'gta-btn';
-    pickerBtn.title = 'Pick custom button rule';
-    pickerBtn.innerHTML = `<img src="${this.getAssetUrl('assets/icons/icon-picker.png')}" alt=""><span>Pick</span>`;
-    pickerBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.handlers.onStartPicker();
-    });
-    this.pickerBtn = pickerBtn;
-
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.className = 'gta-btn gta-btn-warn';
@@ -193,7 +180,7 @@ export class TaskAutoHud {
     });
     this.resetBtn = resetBtn;
 
-    pill.append(lamp, label, count, toggleBtn, pickerBtn, resetBtn);
+    pill.append(lamp, label, count, toggleBtn, resetBtn);
     shell.append(toast, pill);
     shadow.append(style, shell);
 

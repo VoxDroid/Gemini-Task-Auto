@@ -1,10 +1,23 @@
 export interface RateLimitDecision {
   allowed: boolean;
-  reason: 'ok' | 'already_handled_element' | 'cooldown' | 'circuit_tripped';
+  reason:
+    | 'ok'
+    | 'already_handled_element'
+    | 'max_attempts'
+    | 'cooldown'
+    | 'circuit_tripped';
 }
 
+interface ElementAttemptRecord {
+  attempts: number;
+  lastAttemptAt: number;
+}
+
+export const ELEMENT_RETRY_DELAY_MS = 1200;
+export const MAX_ELEMENT_ATTEMPTS = 3;
+
 export class ActionRateLimiter {
-  private handledElements = new WeakSet<Element>();
+  private elementAttempts = new WeakMap<Element, ElementAttemptRecord>();
   private lastFingerprintAt = new Map<string, number>();
   private recentActionTimes: number[] = [];
   private circuitTripped = false;
@@ -14,7 +27,7 @@ export class ActionRateLimiter {
   }
 
   reset(): void {
-    this.handledElements = new WeakSet<Element>();
+    this.elementAttempts = new WeakMap<Element, ElementAttemptRecord>();
     this.lastFingerprintAt.clear();
     this.recentActionTimes = [];
     this.circuitTripped = false;
@@ -30,8 +43,14 @@ export class ActionRateLimiter {
       return { allowed: false, reason: 'circuit_tripped' };
     }
 
-    if (this.handledElements.has(el)) {
-      return { allowed: false, reason: 'already_handled_element' };
+    const prior = this.elementAttempts.get(el);
+    if (prior) {
+      if (prior.attempts >= MAX_ELEMENT_ATTEMPTS) {
+        return { allowed: false, reason: 'max_attempts' };
+      }
+      if (now - prior.lastAttemptAt < ELEMENT_RETRY_DELAY_MS) {
+        return { allowed: false, reason: 'already_handled_element' };
+      }
     }
 
     const prevTime = this.lastFingerprintAt.get(fingerprint);
@@ -48,7 +67,10 @@ export class ActionRateLimiter {
       return { allowed: false, reason: 'circuit_tripped' };
     }
 
-    this.handledElements.add(el);
+    this.elementAttempts.set(el, {
+      attempts: (prior?.attempts ?? 0) + 1,
+      lastAttemptAt: now,
+    });
     this.lastFingerprintAt.set(fingerprint, now);
     this.recentActionTimes.push(now);
     return { allowed: true, reason: 'ok' };

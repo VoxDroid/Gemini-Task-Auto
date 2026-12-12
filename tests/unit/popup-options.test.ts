@@ -55,13 +55,11 @@ describe('popup/popup-controller & popup/index', () => {
     });
 
     mock.setTabMessageHandler(async () => ({ ok: true, data: {} }));
-    const closeSpy = vi.fn();
     const openOptsSpy = vi.fn();
 
     const popup = new PopupController({
       ...createBrowserPopupDeps(),
       openOptionsPage: openOptsSpy,
-      closeWindow: closeSpy,
     });
 
     await popup.init();
@@ -126,18 +124,18 @@ describe('popup/popup-controller & popup/index', () => {
       expect(document.getElementById('snooze-clear')?.classList.contains('hidden')).toBe(true);
     });
 
-    // Picker & Options button
-    document.getElementById('pick-btn')?.click();
-    await vi.waitFor(() => expect(closeSpy).toHaveBeenCalledTimes(1));
+    // Scan Now & Options button
+    const scanSpy = vi.fn(async () => ({ ok: true, data: [] }));
+    mock.setTabMessageHandler(scanSpy);
+    document.getElementById('scan-btn')?.click();
+    await vi.waitFor(() => expect(scanSpy).toHaveBeenCalledTimes(1));
 
     document.getElementById('options-btn')?.click();
     expect(openOptsSpy).toHaveBeenCalledTimes(1);
 
-    // Cover createBrowserPopupDeps openOptionsPage & closeWindow + no-active-tab fallback
+    // Cover createBrowserPopupDeps openOptionsPage & no-active-tab fallback
     const rawDeps = createBrowserPopupDeps();
     rawDeps.openOptionsPage();
-    vi.spyOn(window, 'close').mockImplementation(() => undefined);
-    rawDeps.closeWindow();
     mock.activeTabs.length = 0;
     expect(await rawDeps.queryActiveTab()).toBeNull();
 
@@ -174,14 +172,13 @@ describe('popup/popup-controller & popup/index', () => {
       sendMessage: async () => ({ ok: false, error: 'offline' }),
       queryActiveTab: async () => null,
       openOptionsPage: vi.fn(),
-      closeWindow: vi.fn(),
     });
     await failingPopup.init();
     document.getElementById('master-toggle')?.click();
     document.getElementById('pin-thread-btn')?.click();
     document.getElementById('snooze-5m')?.click();
     document.getElementById('reset-circuit-btn')?.click();
-    document.getElementById('pick-btn')?.click();
+    document.getElementById('scan-btn')?.click();
     await Promise.resolve();
 
     // Config loaded, tab status failed, activeTab has URL without threadId -> hits line 173 & line 125
@@ -195,7 +192,6 @@ describe('popup/popup-controller & popup/index', () => {
       },
       queryActiveTab: async () => ({ id: 9, url: 'https://gemini.google.com/app' } as chrome.tabs.Tab),
       openOptionsPage: vi.fn(),
-      closeWindow: vi.fn(),
     });
     await partialFailPopup.init();
     const pinBtn = document.getElementById('pin-thread-btn') as HTMLButtonElement;

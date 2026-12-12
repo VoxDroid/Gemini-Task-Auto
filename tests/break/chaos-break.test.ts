@@ -3,13 +3,19 @@ import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { collectActionCandidates } from '../../src/core/dom-scanner';
 import { AutoConfirmEngine } from '../../src/core/engine';
-import { createDefaultConfig, isSafeRegexPattern, sanitizeConfig } from '../../src/shared/defaults';
+import {
+  CURRENT_SCHEMA_VERSION,
+  createDefaultConfig,
+  isSafeRegexPattern,
+  sanitizeConfig,
+} from '../../src/shared/defaults';
 import { importBackup } from '../../src/shared/storage';
 import { createChromeMock } from '../helpers/chrome-mock';
 import {
   createGeminiShell,
   createMaterialButton,
   createPermissionDialog,
+  createRunCommandCard,
   setElementRect,
 } from '../helpers/gemini-dom';
 
@@ -26,7 +32,7 @@ describe('break/chaos-stress-security', () => {
   it('rejects prototype pollution payloads, ReDoS patterns, and corrupted backups', async () => {
     const mock = createChromeMock();
     const evilJson =
-      '{"version":1,"config":{"__proto__":{"polluted":true},"confirmDelayMs":999999,"burstLimit":-50,"rules":[{"id":"evil","name":"ReDoS","enabled":true,"mode":"regex","pattern":"([a-zA-Z]+)*$"}]}}';
+      `{"version":1,"config":{"schemaVersion":${CURRENT_SCHEMA_VERSION},"__proto__":{"polluted":true},"confirmDelayMs":999999,"burstLimit":-50,"rules":[{"id":"evil","name":"ReDoS","enabled":true,"mode":"regex","pattern":"([a-zA-Z]+)*$"}]}}`;
 
     const res = await importBackup(evilJson, mock.chrome.storage);
     expect(res.ok).toBe(true);
@@ -161,6 +167,30 @@ describe('break/chaos-stress-security', () => {
     expect(engine.getSnapshot().circuitTripped).toBe(true);
     expect(spawnCount).toBeLessThan(15);
 
+    engine.stop();
+  });
+
+  it('does not starve pending Allow clicks during continuous 10ms streaming mutations', async () => {
+    const shell = createGeminiShell();
+    const config = createDefaultConfig();
+    config.confirmDelayMs = 40;
+    const engine = new AutoConfirmEngine(config);
+    engine.start();
+
+    const cmd = createRunCommandCard();
+    const allowSpy = vi.fn();
+    cmd.allowBtn.addEventListener('click', allowSpy);
+    shell.appendChild(cmd.card);
+
+    // Emit mutations every 10ms for 150ms -> throttled scan still fires and clicks Allow!
+    for (let i = 0; i < 15; i += 1) {
+      const token = document.createElement('span');
+      token.textContent = `stream-${i}`;
+      shell.appendChild(token);
+      await vi.advanceTimersByTimeAsync(10);
+    }
+
+    expect(allowSpy).toHaveBeenCalledTimes(1);
     engine.stop();
   });
 

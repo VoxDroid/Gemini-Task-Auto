@@ -98,11 +98,14 @@ export function createPermissionDialog(opts: {
 export function createRunCommandCard(opts?: {
   command?: string;
   cwd?: string;
+  disabled?: boolean;
 }): { card: HTMLElement; allowBtn: HTMLButtonElement; denyBtn: HTMLButtonElement } {
-  const card = document.createElement('div');
-  card.className = 'run-command-card';
+  const card = document.createElement('section');
+  card.setAttribute('data-card-style', 'draftApproval');
+  card.setAttribute('data-compact', 'false');
+  card.setAttribute('data-test-id', 'confirmation-action-card');
 
-  const title = document.createElement('div');
+  const title = document.createElement('h3');
   title.textContent = 'Run Command';
 
   const warning = document.createElement('p');
@@ -126,15 +129,36 @@ export function createRunCommandCard(opts?: {
   const disclaimer = document.createElement('span');
   disclaimer.textContent = 'Review actions and info you may consider sensitive. Review risks';
 
-  const actionWrap = document.createElement('div');
-  const denyWrap = document.createElement('div');
-  const allowWrap = document.createElement('div');
-  const denyBtn = createMaterialButton("Don't allow");
-  const allowBtn = createMaterialButton('Allow');
-  denyWrap.appendChild(denyBtn);
-  allowWrap.appendChild(allowBtn);
-  actionWrap.append(denyWrap, allowWrap);
-  footer.append(disclaimer, actionWrap);
+  const buttonsRow = document.createElement('div');
+  buttonsRow.setAttribute('data-test-id', 'confirmation-buttons-row');
+  const rowInner = document.createElement('div');
+
+  const denyBtn = document.createElement('button');
+  denyBtn.type = 'button';
+  denyBtn.setAttribute('data-test-id', 'confirmation-secondary-button-0');
+  const denySpan = document.createElement('span');
+  denySpan.textContent = "Don't allow";
+  denyBtn.appendChild(denySpan);
+  setElementRect(denyBtn, { width: 98, height: 36 });
+
+  const allowBtn = document.createElement('button');
+  allowBtn.type = 'button';
+  allowBtn.setAttribute('data-test-id', 'confirmation-primary-button-0');
+  const allowSpan = document.createElement('span');
+  allowSpan.textContent = 'Allow';
+  allowBtn.appendChild(allowSpan);
+  setElementRect(allowBtn, { width: 61, height: 36 });
+
+  if (opts?.disabled) {
+    denyBtn.setAttribute('disabled', '');
+    denyBtn.setAttribute('aria-disabled', 'true');
+    allowBtn.setAttribute('disabled', '');
+    allowBtn.setAttribute('aria-disabled', 'true');
+  }
+
+  rowInner.append(denyBtn, allowBtn);
+  buttonsRow.appendChild(rowInner);
+  footer.append(disclaimer, buttonsRow);
 
   card.append(title, warning, box, footer);
   setElementRect(card, { width: 520, height: 340 });

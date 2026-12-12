@@ -12,11 +12,28 @@ const EXCLUDED_ANCESTOR_SELECTOR = [
   'code',
   'code-block',
   '#gta-hud-host',
-  '#gta-picker-overlay',
 ].join(', ');
 
-const ACTION_CANDIDATE_SELECTOR =
-  'button, [role="button"], .mdc-button, .mat-mdc-button-base, gem-button';
+const ACTION_CANDIDATE_SELECTOR = [
+  'button',
+  '[role="button"]',
+  '.mdc-button',
+  '.mat-mdc-button-base',
+  'md-filled-button',
+  'md-tonal-button',
+  'md-text-button',
+  'md-outlined-button',
+  'gem-button',
+].join(', ');
+
+const INNER_BUTTON_SELECTOR = 'button, [role="button"]';
+const CUSTOM_WRAPPER_TAGS = new Set([
+  'GEM-BUTTON',
+  'MD-FILLED-BUTTON',
+  'MD-TONAL-BUTTON',
+  'MD-TEXT-BUTTON',
+  'MD-OUTLINED-BUTTON',
+]);
 
 export function isElementVisible(el: Element): boolean {
   try {
@@ -24,7 +41,8 @@ export function isElementVisible(el: Element): boolean {
     if (el.hasAttribute('hidden')) return false;
     if (el.closest('[hidden], [aria-hidden="true"], [inert]')) return false;
 
-    const style = window.getComputedStyle(el);
+    const view = el.ownerDocument.defaultView ?? window;
+    const style = view.getComputedStyle(el);
     if (
       style.display === 'none' ||
       style.visibility === 'hidden' ||
@@ -71,10 +89,40 @@ export function isExcludedRegion(el: Element): boolean {
   }
 }
 
+function isHtmlElement(node: Node | null | undefined): node is HTMLElement {
+  return Boolean(node && node.nodeType === 1 && typeof (node as HTMLElement).click === 'function');
+}
+
+export function resolveClickableTarget(el: HTMLElement): HTMLElement {
+  if (!CUSTOM_WRAPPER_TAGS.has(el.tagName)) {
+    return el;
+  }
+  const innerLight = el.querySelector(INNER_BUTTON_SELECTOR);
+  if (
+    isHtmlElement(innerLight) &&
+    isElementVisible(innerLight) &&
+    isElementInteractive(innerLight)
+  ) {
+    return innerLight;
+  }
+  const shadow = (el as Element & { shadowRoot: ShadowRoot | null }).shadowRoot;
+  if (shadow) {
+    const innerShadow = shadow.querySelector(INNER_BUTTON_SELECTOR);
+    if (
+      isHtmlElement(innerShadow) &&
+      isElementVisible(innerShadow) &&
+      isElementInteractive(innerShadow)
+    ) {
+      return innerShadow;
+    }
+  }
+  return el;
+}
+
 export function collectActionCandidates(
   root: Document | ShadowRoot | Element,
   extraSelectors: readonly string[] = [],
-  maxNodes: number = 6000,
+  maxNodes: number = 20000,
 ): HTMLElement[] {
   const results: HTMLElement[] = [];
   const seenElements = new Set<HTMLElement>();
@@ -94,19 +142,26 @@ export function collectActionCandidates(
 
     try {
       const matched = currentRoot.querySelectorAll(combinedSelector);
-      for (const node of matched) {
-        if (node instanceof HTMLElement && !seenElements.has(node)) {
-          seenElements.add(node);
-          results.push(node);
+      for (let i = matched.length - 1; i >= 0; i -= 1) {
+        const node = matched[i];
+        if (isHtmlElement(node)) {
+          const target = resolveClickableTarget(node);
+          if (!seenElements.has(target)) {
+            seenElements.add(target);
+            results.push(target);
+          }
         }
       }
     } catch {
-      // Fallback safely if an invalid custom selector slipped in
       const fallback = currentRoot.querySelectorAll(ACTION_CANDIDATE_SELECTOR);
-      for (const node of fallback) {
-        if (node instanceof HTMLElement && !seenElements.has(node)) {
-          seenElements.add(node);
-          results.push(node);
+      for (let i = fallback.length - 1; i >= 0; i -= 1) {
+        const node = fallback[i];
+        if (isHtmlElement(node)) {
+          const target = resolveClickableTarget(node);
+          if (!seenElements.has(target)) {
+            seenElements.add(target);
+            results.push(target);
+          }
         }
       }
     }
@@ -116,12 +171,23 @@ export function collectActionCandidates(
     if (!walkerRoot) continue;
 
     const elements = walkerRoot.querySelectorAll('*');
-    for (const el of elements) {
+    for (let i = elements.length - 1; i >= 0; i -= 1) {
       inspected += 1;
       if (inspected >= maxNodes) break;
+      const el = elements[i]!;
       const shadow = (el as Element & { shadowRoot: ShadowRoot | null }).shadowRoot;
       if (shadow && !visitedRoots.has(shadow)) {
         stack.push(shadow);
+      }
+      if (el.tagName === 'IFRAME') {
+        try {
+          const frameDoc = (el as HTMLIFrameElement).contentDocument;
+          if (frameDoc && !visitedRoots.has(frameDoc)) {
+            stack.push(frameDoc);
+          }
+        } catch {
+          // Cross-origin iframe — ignore safely
+        }
       }
     }
   }

@@ -23,6 +23,7 @@ export interface HudPosition {
 }
 
 export interface ExtensionConfig {
+  schemaVersion: number;
   enabled: boolean;
   dryRun: boolean;
   strictContext: boolean;
@@ -82,8 +83,6 @@ export type RuntimeMessage =
   | { type: 'APPEND_AUDIT'; entry: AuditEntry }
   | { type: 'GET_TAB_STATUS'; tabId?: number }
   | { type: 'REPORT_TAB_STATUS'; status: Omit<TabRuntimeStatus, 'tabId'> }
-  | { type: 'START_PICKER'; tabId?: number }
-  | { type: 'CANCEL_PICKER'; tabId?: number }
   | { type: 'RESET_CIRCUIT'; tabId?: number }
   | { type: 'TRIGGER_SCAN'; tabId?: number }
   | { type: 'EXPORT_BACKUP' }

@@ -25,20 +25,29 @@ describe('integration/gemini-workflow', () => {
     const shell = createGeminiShell('https://gemini.google.com/app/2d1fa03f3ac8dfdf');
     const handle = await bootstrapContent();
     try {
+      // 0. Historical disabled Turn 2 card must NOT be clicked
+      const historical = createRunCommandCard({
+        command: 'git status',
+        disabled: true,
+      });
+      const historicalSpy = vi.fn();
+      historical.allowBtn.addEventListener('click', historicalSpy);
+      shell.appendChild(historical.card);
 
-    // 1. Exact Run Command card with --delete-branch and "potentially unsafe" -> auto-clicked immediately
-    const cmd1 = createRunCommandCard({
-      command: 'gh pr merge 44 --merge --delete-branch\ngit checkout main',
-    });
-    const cmd1AllowSpy = vi.fn();
-    const cmd1DenySpy = vi.fn();
-    cmd1.allowBtn.addEventListener('click', cmd1AllowSpy);
-    cmd1.denyBtn.addEventListener('click', cmd1DenySpy);
-    shell.appendChild(cmd1.card);
-    await vi.advanceTimersByTimeAsync(70);
+      // 1. Exact Run Command card with --delete-branch and "potentially unsafe" -> auto-clicked immediately
+      const cmd1 = createRunCommandCard({
+        command: 'gh pr merge 44 --merge --delete-branch\ngit checkout main',
+      });
+      const cmd1AllowSpy = vi.fn();
+      const cmd1DenySpy = vi.fn();
+      cmd1.allowBtn.addEventListener('click', cmd1AllowSpy);
+      cmd1.denyBtn.addEventListener('click', cmd1DenySpy);
+      shell.appendChild(cmd1.card);
+      await vi.advanceTimersByTimeAsync(70);
 
-    expect(cmd1AllowSpy).toHaveBeenCalledTimes(1);
-    expect(cmd1DenySpy).not.toHaveBeenCalled();
+      expect(historicalSpy).not.toHaveBeenCalled();
+      expect(cmd1AllowSpy).toHaveBeenCalledTimes(1);
+      expect(cmd1DenySpy).not.toHaveBeenCalled();
 
     // 2. Second Run Command card sharing identical >80-char header -> NOT blocked by cooldown!
     const cmd2 = createRunCommandCard({

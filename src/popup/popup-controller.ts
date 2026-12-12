@@ -13,7 +13,6 @@ export interface PopupRuntimeDeps {
   sendMessage: <T = unknown>(msg: RuntimeMessage) => Promise<MessageResponse<T>>;
   queryActiveTab: () => Promise<chrome.tabs.Tab | null>;
   openOptionsPage: () => void;
-  closeWindow: () => void;
 }
 
 export class PopupController {
@@ -95,8 +94,8 @@ export class PopupController {
     this.el('snooze-clear').addEventListener('click', () => {
       void this.handleSnooze(null);
     });
-    this.el('pick-btn').addEventListener('click', () => {
-      void this.handleStartPicker();
+    this.el('scan-btn').addEventListener('click', () => {
+      void this.handleTriggerScan();
     });
     this.el('options-btn').addEventListener('click', () => {
       this.deps.openOptionsPage();
@@ -157,14 +156,14 @@ export class PopupController {
     }
   }
 
-  private async handleStartPicker(): Promise<void> {
+  private async handleTriggerScan(): Promise<void> {
     if (this.activeTab?.id === undefined) return;
     const res = await this.deps.sendMessage({
-      type: 'START_PICKER',
+      type: 'TRIGGER_SCAN',
       tabId: this.activeTab.id,
     });
     if (res.ok) {
-      this.deps.closeWindow();
+      await this.refresh();
     }
   }
 
@@ -266,9 +265,6 @@ export function createBrowserPopupDeps(): PopupRuntimeDeps {
     },
     openOptionsPage: () => {
       void chrome.runtime.openOptionsPage();
-    },
-    closeWindow: () => {
-      window.close();
     },
   };
 }

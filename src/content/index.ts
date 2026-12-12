@@ -4,75 +4,67 @@ import { sendRuntimeMessage } from '../shared/messaging';
 import { loadConfig, saveConfig } from '../shared/storage';
 import type { ExtensionConfig, RuntimeMessage } from '../shared/types';
 import { TaskAutoHud } from './hud';
-import { ElementPicker } from './picker';
 
 export interface ContentRuntimeHandle {
   engine: AutoConfirmEngine;
-  hud: TaskAutoHud;
-  picker: ElementPicker;
+  hud: TaskAutoHud | null;
   dispose: () => void;
 }
 
 export async function bootstrapContent(): Promise<ContentRuntimeHandle> {
   let currentConfig: ExtensionConfig = await loadConfig();
+  const isTopFrame = window === window.top;
 
-  const hud = new TaskAutoHud({
-    onToggle: () => {
-      void saveConfig({ enabled: !currentConfig.enabled }).then((updated) => {
-        currentConfig = updated;
-        engine.updateConfig(updated);
-        hud.setVisible(updated.showHud);
-      });
-    },
-    onStartPicker: () => {
-      picker.start();
-    },
-    onResetCircuit: () => {
-      engine.resetCircuit();
-    },
-    onSavePosition: (pos) => {
-      void saveConfig({ hudPosition: pos }).then((updated) => {
-        currentConfig = updated;
-      });
-    },
-  });
+  const hud = isTopFrame
+    ? new TaskAutoHud({
+        onToggle: () => {
+          void saveConfig({ enabled: !currentConfig.enabled }).then((updated) => {
+            currentConfig = updated;
+            engine.updateConfig(updated);
+            hud?.setVisible(updated.showHud);
+          });
+        },
+        onResetCircuit: () => {
+          engine.resetCircuit();
+        },
+        onSavePosition: (pos) => {
+          void saveConfig({ hudPosition: pos }).then((updated) => {
+            currentConfig = updated;
+          });
+        },
+      })
+    : null;
 
   const engine = new AutoConfirmEngine(currentConfig, {
     onAudit: (entry) => {
-      hud.showAuditToast(entry);
+      hud?.showAuditToast(entry);
       void sendRuntimeMessage({ type: 'APPEND_AUDIT', entry });
     },
     onStatusChange: (snapshot) => {
-      hud.updateStatus(snapshot);
-      void sendRuntimeMessage({
-        type: 'REPORT_TAB_STATUS',
-        status: {
-          url: snapshot.url,
-          threadId: snapshot.threadId,
-          active: snapshot.enabled,
-          inScope: snapshot.inScope,
-          snoozed: snapshot.snoozed,
-          circuitTripped: snapshot.circuitTripped,
-          sessionConfirmed: snapshot.sessionConfirmed,
-          sessionBlocked: snapshot.sessionBlocked,
-          lastEventAt: snapshot.lastEventAt,
-        },
-      });
+      hud?.updateStatus(snapshot);
+      if (isTopFrame) {
+        void sendRuntimeMessage({
+          type: 'REPORT_TAB_STATUS',
+          status: {
+            url: snapshot.url,
+            threadId: snapshot.threadId,
+            active: snapshot.enabled,
+            inScope: snapshot.inScope,
+            snoozed: snapshot.snoozed,
+            circuitTripped: snapshot.circuitTripped,
+            sessionConfirmed: snapshot.sessionConfirmed,
+            sessionBlocked: snapshot.sessionBlocked,
+            lastEventAt: snapshot.lastEventAt,
+          },
+        });
+      }
     },
   });
 
-  const picker = new ElementPicker({
-    onPicked: (rule) => {
-      const nextRules = [...currentConfig.rules, rule];
-      void saveConfig({ rules: nextRules }).then((updated) => {
-        currentConfig = updated;
-        engine.updateConfig(updated);
-      });
-    },
-  });
-
-  hud.mount(currentConfig.showHud, currentConfig.hudPosition);
-  hud.updateStatus(engine.getSnapshot());
+  if (hud) {
+    hud.mount(currentConfig.showHud, currentConfig.hudPosition);
+    hud.updateStatus(engine.getSnapshot());
+  }
   engine.start();
 
   const storageListener = (
@@ -82,9 +74,11 @@ export async function bootstrapContent(): Promise<ContentRuntimeHandle> {
     if ((areaName === 'sync' || areaName === 'local') && changes[CONFIG_STORAGE_KEY]) {
       currentConfig = sanitizeConfig(changes[CONFIG_STORAGE_KEY].newValue);
       engine.updateConfig(currentConfig);
-      hud.setVisible(currentConfig.showHud);
-      hud.applyPosition(currentConfig.hudPosition);
-      hud.updateStatus(engine.getSnapshot());
+      if (hud) {
+        hud.setVisible(currentConfig.showHud);
+        hud.applyPosition(currentConfig.hudPosition);
+        hud.updateStatus(engine.getSnapshot());
+      }
     }
   };
 
@@ -94,14 +88,6 @@ export async function bootstrapContent(): Promise<ContentRuntimeHandle> {
     sendResponse: (response: unknown) => void,
   ): boolean => {
     switch (message.type) {
-      case 'START_PICKER':
-        picker.start();
-        sendResponse({ ok: true, data: { active: true } });
-        return false;
-      case 'CANCEL_PICKER':
-        picker.cancel();
-        sendResponse({ ok: true, data: { active: false } });
-        return false;
       case 'RESET_CIRCUIT':
         engine.resetCircuit();
         sendResponse({ ok: true, data: engine.getSnapshot() });
@@ -123,11 +109,9 @@ export async function bootstrapContent(): Promise<ContentRuntimeHandle> {
   return {
     engine,
     hud,
-    picker,
     dispose: () => {
       engine.stop();
-      picker.stop();
-      hud.unmount();
+      hud?.unmount();
       chrome.storage.onChanged.removeListener(storageListener);
       chrome.runtime.onMessage.removeListener(messageListener);
     },
